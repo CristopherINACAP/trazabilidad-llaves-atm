@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static panel %}
+{% block titulo %}Traspaso #{{ t.id_traspaso }}{% endblock %}
+{% block encabezado %}Traspaso #{{ t.id_traspaso }} {{ t.estado|estado }}{% endblock %}
+{% block subtitulo %}Huella GPS: dónde estaba cada vigilante al entregar y al recibir{% endblock %}
+{% block acciones %}
+  <a class="btn btn-light border" href="{% url 'panel:traspasos' %}"><i class="bi bi-arrow-left me-1"></i>Traspasos</a>
+{% endblock %}
+{% block titulo_ruta %}Huella del traspaso{% endblock %}
+{% block hero_color %}c-turquesa{% endblock %}
+{% block hero_icono %}bi-geo-alt-fill{% endblock %}
+{% block hero_deco %}bi-pin-map{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-xl-8 aparecer">
+    <div class="card acento c-turquesa h-100">
+      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><span class="icono-header"><i class="bi bi-map"></i></span>Mapa del traspaso</span>
+        <span class="small text-body-secondary d-flex gap-3 flex-wrap">
+          <span><span class="punto-mapa" style="--c:#0d9488"></span>Entrega</span>
+          <span><span class="punto-mapa" style="--c:#d97706"></span>Recibe</span>
+          <span><span class="punto-mapa anillo" style="--c:#2563eb"></span>Geocerca {{ radio|floatformat:0 }} m</span>
+        </span>
+      </div>
+      {% if puntos %}
+        <div id="mapa-traspaso" class="mapa-traspaso" style="height:460px;min-height:340px" role="img"
+             aria-label="Mapa con la ubicación de {{ t.usuario_entrega.nombre }}{% if h.confirmacion %} y de {{ t.usuario_recibe.nombre }}{% endif %}"></div>
+      {% else %}
+        <div class="vacio"><i class="bi bi-geo"></i>Este traspaso no tiene ubicaciones registradas.</div>
+      {% endif %}
+      <div class="card-footer small text-body-secondary d-flex justify-content-between flex-wrap gap-2">
+        <span>{% if h.distancia is not None %}<i class="bi bi-rulers me-1"></i>Distancia entre ambos: <strong class="text-body">{{ h.distancia|floatformat:1 }} m</strong> (máximo {{ radio|floatformat:0 }} m){% else %}El receptor no llegó a confirmar: solo existe la ubicación de quien entrega.{% endif %}</span>
+        <span>Mapa © colaboradores de OpenStreetMap</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4 d-flex flex-column gap-3">
+    <div class="card aparecer aparecer-1">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-shield-exclamation"></i></span>Alertas {{ h.nivel|nivel_alerta }}</div>
+      <ul class="list-group list-group-flush">
+        {% for a in h.alertas %}
+          <li class="list-group-item d-flex gap-2 align-items-start small">
+            <i class="bi {{ a.nivel|icono_alerta }} mt-1 {{ a.nivel|color_alerta }}" style="color:var(--c)"></i><span>{{ a.texto }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item small text-body-secondary"><i class="bi bi-check2-circle text-success me-1"></i>La huella no presenta señales de simulación.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card aparecer aparecer-2">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-info-circle"></i></span>Datos</div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-body-secondary fw-normal">Llaveros</dt>
+          <dd class="col-7">{% for l in llaveros %}<a class="codigo d-block text-decoration-none" href="{% url 'panel:llavero_detalle' l.pk %}">{{ l.codigo }}</a>{% endfor %}</dd>
+          <dt class="col-5 text-body-secondary fw-normal">Solicitado</dt><dd class="col-7">{{ t.fecha_solicitud|date:"d M Y, H:i:s" }}</dd>
+          <dt class="col-5 text-body-secondary fw-normal">Confirmado</dt><dd class="col-7">{{ t.fecha_confirmacion|date:"d M Y, H:i:s"|default:"—" }}</dd>
+          <dt class="col-5 text-body-secondary fw-normal">Lectura del QR</dt><dd class="col-7">{% if h.metodo_lectura %}{{ h.metodo_lectura|estado }}{% else %}—{% endif %}</dd>
+          <dt class="col-5 text-body-secondary fw-normal">Observación</dt><dd class="col-7 mb-0">{{ t.observacion|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-0">
+  {% include "traspasos/_ubicacion.html" with titulo="Quien entrega" u=h.solicitud persona=t.usuario_entrega color="c-turquesa" icono="bi-box-arrow-up-right" %}
+  {% include "traspasos/_ubicacion.html" with titulo="Quien recibe" u=h.confirmacion persona=t.usuario_recibe color="c-ambar" icono="bi-box-arrow-in-down-left" %}
+</div>
+
+{{ puntos|json_script:"puntos-traspaso" }}
+{% endblock %}
+
+{% block scripts %}
+{% if puntos %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}?v=1.9.4">
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  "use strict";
+  var puntos = JSON.parse(document.getElementById("puntos-traspaso").textContent);
+  var radio = {{ radio|floatformat:"0"|default:"100" }};
+  var colores = { entrega: "#0d9488", recibe: "#d97706" };
+  var etiquetas = { entrega: "Entrega", recibe: "Recibe" };
+  // La vista inicial debe existir antes de agregar círculos (Leaflet los proyecta al agregarlos).
+  var mapa = L.map("mapa-traspaso", { scrollWheelZoom: false }).setView([puntos[0].lat, puntos[0].lon], 17);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    // OpenStreetMap exige que el navegador informe el sitio de origen (Referer); el panel usa
+    // la política "same-origin", así que se habilita solo para los mosaicos del mapa.
+    referrerPolicy: "strict-origin-when-cross-origin",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(mapa);
+
+  var capas = [];
+  var origen = puntos.find(function (p) { return p.rol === "entrega"; });
+  if (origen) {
+    // Geocerca: radio permitido alrededor de quien entrega.
+    capas.push(L.circle([origen.lat, origen.lon], {
+      radius: radio, color: "#2563eb", weight: 1.5, dashArray: "6 6", fillColor: "#2563eb", fillOpacity: 0.05
+    }).addTo(mapa));
+  }
+  puntos.forEach(function (p) {
+    var c = colores[p.rol];
+    if (p.precision) {
+      L.circle([p.lat, p.lon], { radius: p.precision, color: c, weight: 1, fillColor: c, fillOpacity: 0.12 }).addTo(mapa);
+    }
+    var hora = new Date(p.hora).toLocaleString("es-CL");
+    var marca = L.circleMarker([p.lat, p.lon], {
+      radius: 9, color: "#fff", weight: 3, fillColor: c, fillOpacity: 1
+    }).addTo(mapa).bindPopup(
+      "<strong>" + etiquetas[p.rol] + ": " + p.nombre.replace(/</g, "&lt;") + "</strong><br>" + hora +
+      "<br>" + p.lat.toFixed(6) + ", " + p.lon.toFixed(6) +
+      (p.precision ? "<br>Precisión ±" + Math.round(p.precision) + " m" : "") +
+      (p.simulada ? '<br><strong style="color:#dc2626">Ubicación simulada</strong>' : "")
+    );
+    capas.push(marca);
+  });
+  if (puntos.length === 2) {
+    L.polyline([[puntos[0].lat, puntos[0].lon], [puntos[1].lat, puntos[1].lon]],
+      { color: "#0f172a", weight: 2, dashArray: "4 6" }).addTo(mapa);
+  }
+  var grupo = L.featureGroup(capas);
+  mapa.fitBounds(grupo.getBounds().pad(0.35), { maxZoom: 18 });
+})();
+</script>
+{% endif %}
+{% endblock %}

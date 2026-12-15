@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block autoactualizar %}30{% endblock %}
+{% block titulo %}Traspasos{% endblock %}
+{% block encabezado %}Traspasos{% endblock %}
+{% block subtitulo %}Huella GPS de cada entrega entre vigilantes, con alertas para revisar{% endblock %}
+{% block titulo_ruta %}Traspasos{% endblock %}
+{% block hero_color %}c-turquesa{% endblock %}
+{% block hero_icono %}bi-geo-alt-fill{% endblock %}
+{% block hero_deco %}bi-pin-map{% endblock %}
+{% block acciones %}{% if es_tesorero %}<a class="btn btn-light" href="{% url 'panel:traspaso_programar' %}"><i class="bi bi-send-plus me-1"></i>Programar traspaso</a>{% endif %}{% endblock %}
+{% block contenido %}
+<div class="card acento c-ambar mb-4 aparecer">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><span class="icono-header"><i class="bi bi-send-check"></i></span>Traspasos programados por tesorería</span>
+    <span class="badge rounded-pill text-bg-warning">{{ ordenes_pendientes|length }} vigente{{ ordenes_pendientes|length|pluralize }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>#</th><th>Entrega</th><th></th><th>Recibe</th><th>Llaveros</th><th>Programó</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for o in ordenes_pendientes %}
+        <tr>
+          <td class="text-body-secondary">{{ o.id_orden }}</td>
+          <td>{{ o.vigilante_origen|persona }}</td>
+          <td class="text-body-secondary px-0"><i class="bi bi-arrow-right"></i></td>
+          <td>{{ o.vigilante_destino|persona }}</td>
+          <td>{% for d in o.detalle.all %}<span class="codigo d-block">{{ d.llavero.codigo }}</span>{% endfor %}</td>
+          <td class="small">{{ o.tesorero.nombre }}<br><span class="text-body-secondary">{{ o.fecha_creacion|date:"d M H:i" }}</span></td>
+          <td class="small"><strong>{{ o.vence_en|date:"H:i" }}</strong><br><span class="text-body-secondary">en {{ o.vence_en|timeuntil }}</span></td>
+          <td>{{ "pendiente"|estado }}</td>
+          <td class="text-end">{% if es_tesorero %}
+            <form method="post" action="{% url 'panel:orden_cancelar' o.id_orden %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('¿Cancelar el traspaso programado #{{ o.id_orden }}? Los vigilantes ya no podrán ejecutarlo.')"><i class="bi bi-x-circle me-1"></i>Cancelar</button>
+            </form>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="vacio py-3"><i class="bi bi-send"></i>No hay traspasos programados vigentes.{% if es_tesorero %} Use «Programar traspaso» para habilitarlo en la app de los vigilantes.{% endif %}</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if ordenes_cerradas %}
+  <details class="card-footer small">
+    <summary class="text-body-secondary" style="cursor:pointer">Últimas órdenes cerradas ({{ ordenes_cerradas|length }})</summary>
+    <ul class="list-unstyled mt-2 mb-0">
+      {% for o in ordenes_cerradas %}
+        <li class="py-1 d-flex gap-2 align-items-center flex-wrap">{{ o.estado|estado }} <span>#{{ o.id_orden }} · {{ o.vigilante_origen.nombre }} → {{ o.vigilante_destino.nombre }} · {% for d in o.detalle.all %}<span class="codigo">{{ d.llavero.codigo }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+          {% if o.traspaso_id %}<a class="accion-mapa" href="{% url 'panel:traspaso_detalle' o.traspaso_id %}">traspaso #{{ o.traspaso_id }}</a>{% endif %}
+          <span class="text-body-secondary ms-auto">{{ o.fecha_cierre|date:"d M H:i" }}</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{% include "partials/filtros.html" with form=filtro %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3 aparecer aparecer-1">
+    <div class="card kpi solido c-turquesa"><div class="card-body d-flex justify-content-between">
+      <div><div class="etiqueta">Traspasos</div><div class="valor">{{ resumen.total }}</div><div class="pista">Según los filtros</div></div>
+      <div class="icono"><i class="bi bi-arrow-left-right"></i></div></div></div>
+  </div>
+  <div class="col-6 col-xl-3 aparecer aparecer-2">
+    <div class="card kpi solido c-rojo {% if resumen.alta %}alerta{% endif %}"><div class="card-body d-flex justify-content-between">
+      <div><div class="etiqueta">Para revisar</div><div class="valor">{{ resumen.alta }}</div><div class="pista">GPS simulado o fuera de geocerca</div></div>
+      <div class="icono"><i class="bi bi-exclamation-octagon"></i></div></div></div>
+  </div>
+  <div class="col-6 col-xl-3 aparecer aparecer-3">
+    <div class="card kpi solido c-ambar"><div class="card-body d-flex justify-content-between">
+      <div><div class="etiqueta">Con atención</div><div class="valor">{{ resumen.media }}</div><div class="pista">Precisión, distancia o ubicación idéntica</div></div>
+      <div class="icono"><i class="bi bi-exclamation-triangle"></i></div></div></div>
+  </div>
+  <div class="col-6 col-xl-3 aparecer aparecer-4">
+    <div class="card kpi solido c-violeta"><div class="card-body d-flex justify-content-between">
+      <div><div class="etiqueta">Sin cámara</div><div class="valor">{{ resumen.manual }}</div><div class="pista">Código escrito o pegado</div></div>
+      <div class="icono"><i class="bi bi-keyboard"></i></div></div></div>
+  </div>
+</div>
+
+<div class="card acento c-turquesa aparecer aparecer-2">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><span class="icono-header"><i class="bi bi-geo-alt"></i></span>Registro de traspasos</span>
+    <span class="badge rounded-pill" style="background:#0d9488">{{ pagina.paginator.count }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>#</th><th>Fecha</th><th>Llaveros</th><th>Entrega</th><th></th><th>Recibe</th><th>Distancia</th><th>Lectura</th><th>Estado</th><th>Huella</th><th></th></tr></thead>
+      <tbody>
+      {% for h in pagina %}
+        {% with t=h.traspaso %}
+        <tr>
+          <td class="text-body-secondary">{{ t.id_traspaso }}</td>
+          <td class="fecha">{{ t.fecha_solicitud|date:"d M Y" }}<small>{{ t.fecha_solicitud|date:"H:i:s" }}</small></td>
+          <td>{% for d in t.detalle.all %}<span class="codigo d-block">{{ d.llavero.codigo }}</span>{% endfor %}</td>
+          <td>{{ t.usuario_entrega|persona }}</td>
+          <td class="text-body-secondary px-0"><i class="bi bi-arrow-right"></i></td>
+          <td>{{ t.usuario_recibe|persona }}</td>
+          <td>{% if h.distancia is not None %}{{ h.distancia|floatformat:1 }} m{% else %}—{% endif %}</td>
+          <td>{% if h.metodo_lectura %}{{ h.metodo_lectura|estado }}{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+          <td>{{ t.estado|estado }}</td>
+          <td>
+            {% if h.alertas %}
+              <span data-bs-toggle="tooltip" data-bs-html="true" title="{% for a in h.alertas %}• {{ a.texto }}<br>{% endfor %}">{{ h.nivel|nivel_alerta }}</span>
+            {% else %}{{ h.nivel|nivel_alerta }}{% endif %}
+          </td>
+          <td class="text-end"><a class="btn btn-light btn-sm border" href="{% url 'panel:traspaso_detalle' t.id_traspaso %}" aria-label="Ver mapa del traspaso {{ t.id_traspaso }}"><i class="bi bi-map me-1"></i>Mapa</a></td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="11"><div class="vacio"><i class="bi bi-geo-alt"></i>Sin traspasos para los filtros seleccionados.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% load static panel %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ folio }} · Informe de movimientos · Sistema de Trazabilidad para Llaves ATM</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/informe.css' %}">
+</head>
+<body>
+<nav class="barra-herramientas">
+  <a href="{% url 'panel:reportes' %}{% if query %}?{{ query }}{% endif %}" class="btn-h"><i class="bi bi-arrow-left"></i> Volver a reportes</a>
+  <span class="ayuda"><i class="bi bi-info-circle"></i> En el diálogo de impresión elija <strong>“Guardar como PDF”</strong> y active <strong>“Gráficos de fondo”</strong>.</span>
+  <a href="{% url 'panel:reporte_excel' %}{% if query %}?{{ query }}{% endif %}" class="btn-h"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+  <button type="button" class="btn-h primario" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir / Guardar PDF</button>
+</nav>
+
+<main class="hoja">
+  <!-- Portada -->
+  <header class="portada">
+    <div class="portada-izq">
+      <div class="marca"><span class="sello"><i class="bi bi-key-fill"></i></span><span>SISTEMA DE TRAZABILIDAD PARA LLAVES ATM</span></div>
+      <h1>Informe de movimientos<br><em>de llaveros</em></h1>
+      <p class="periodo"><i class="bi bi-calendar3"></i> {{ filtros.periodo }}</p>
+    </div>
+    <dl class="ficha">
+      <div><dt>Folio</dt><dd>{{ folio }}</dd></div>
+      <div><dt>Emitido</dt><dd>{{ ahora|date:"d \d\e F \d\e Y, H:i" }}</dd></div>
+      <div><dt>Emitido por</dt><dd>{{ usuario_actual.nombre }}<small>{{ rol_actual|etiqueta }}</small></dd></div>
+      <div><dt>Criterios</dt><dd class="criterios">{% for f in filtros.detalle %}<span>{{ f }}</span>{% endfor %}</dd></div>
+    </dl>
+  </header>
+
+  <!-- Resumen ejecutivo -->
+  <section class="bloque">
+    <h2><span>I.</span> Resumen ejecutivo</h2>
+    <div class="indicadores">
+      <div class="ind" style="--c:#2563eb"><span class="ind-et">Retiros</span><span class="ind-val">{{ d.resumen.retiros }}</span><span class="ind-pie">inicios de custodia</span></div>
+      <div class="ind" style="--c:#0d9488"><span class="ind-et">Traspasos</span><span class="ind-val">{{ d.resumen.traspasos }}</span><span class="ind-pie">{{ d.resumen.llaveros_traspasados }} llavero{{ d.resumen.llaveros_traspasados|pluralize }} con geocerca</span></div>
+      <div class="ind" style="--c:#16a34a"><span class="ind-et">Devoluciones</span><span class="ind-val">{{ d.resumen.devoluciones }}</span><span class="ind-pie">retornos a tesorería</span></div>
+      <div class="ind" style="--c:#b45309"><span class="ind-et">Con observación</span><span class="ind-val">{{ d.con_observacion }}</span><span class="ind-pie">devoluciones observadas</span></div>
+      <div class="ind destacado"><span class="ind-et">Total</span><span class="ind-val">{{ d.total }}</span><span class="ind-pie">movimientos registrados</span></div>
+    </div>
+  </section>
+
+  <section class="bloque dos-columnas">
+    <div>
+      <h2><span>II.</span> Distribución por tipo</h2>
+      <div class="barra-apilada">
+        {% for nombre, valor, color, pct in d.distribucion %}{% if valor %}<span style="width:{{ pct|stringformat:'s' }}%;background:{{ color }}" title="{{ nombre }}"></span>{% endif %}{% endfor %}
+      </div>
+      <table class="leyenda-tabla">
+        {% for nombre, valor, color, pct in d.distribucion %}
+          <tr><td><i class="punto" style="background:{{ color }}"></i>{{ nombre }}</td><td class="num">{{ valor }}</td><td class="num tenue">{{ pct|stringformat:'s' }}%</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div>
+      <h2><span>III.</span> Evolución diaria</h2>
+      {% if d.serie %}
+      <div class="serie">
+        {% for dia, v in d.serie %}
+          {% with t=v.retiros|add:v.traspasos|add:v.devoluciones %}
+          <div class="col-dia">
+            <span class="valor-dia">{{ t }}</span>
+            <div class="pila">
+              <i style="flex:{{ v.devoluciones }};background:#16a34a"></i><i style="flex:{{ v.traspasos }};background:#0d9488"></i><i style="flex:{{ v.retiros }};background:#2563eb"></i>
+            </div>
+            <span class="fecha-dia">{{ dia|date:"d/m" }}</span>
+          </div>
+          {% endwith %}
+        {% endfor %}
+      </div>
+      {% else %}<p class="vacio">Sin movimientos en el período.</p>{% endif %}
+    </div>
+  </section>
+
+  <!-- Por vigilante -->
+  <section class="bloque largo">
+    <h2><span>IV.</span> Actividad por vigilante</h2>
+    <table class="tabla">
+      <thead><tr><th>Vigilante</th><th class="num">Retiros</th><th class="num">Entregados<br><small>por traspaso</small></th><th class="num">Recibidos<br><small>por traspaso</small></th><th class="num">Devoluciones</th><th class="num">Con observación</th><th class="num">Participaciones<br><small>entrega y recepción<br>cuentan por separado</small></th></tr></thead>
+      <tbody>
+        {% for v in d.por_vigilante %}
+          <tr><td><span class="iniciales">{{ v.vigilante|iniciales }}</span>{{ v.vigilante.nombre }}</td><td class="num">{{ v.retiros }}</td><td class="num">{{ v.entregados }}</td><td class="num">{{ v.recibidos }}</td><td class="num">{{ v.devoluciones }}</td><td class="num">{{ v.observaciones }}</td><td class="num fuerte">{{ v.total }}</td></tr>
+        {% empty %}<tr><td colspan="7" class="vacio">Sin actividad en el período.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Detalle -->
+  <section class="bloque largo">
+    <h2><span>V.</span> Detalle de movimientos <small>{{ d.movimientos|length }} registro{{ d.movimientos|length|pluralize }}{% if d.truncado %} (limitado a 5.000){% endif %}</small></h2>
+    <table class="tabla detalle">
+      <thead><tr><th>#</th><th>Fecha</th><th>Hora</th><th>Llavero</th><th>Ubicación</th><th>Movimiento</th><th>Desde</th><th>Hacia</th><th class="num">Turno</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for m in d.movimientos %}
+          <tr>
+            <td class="tenue">{{ forloop.counter }}</td>
+            <td>{{ m.fecha_movimiento|date:"d-m-Y" }}</td>
+            <td class="tenue">{{ m.fecha_movimiento|date:"H:i" }}</td>
+            <td class="codigo">{{ m.llavero.codigo }}</td>
+            <td class="tenue">{{ m.llavero.zona|default:"—" }}</td>
+            <td><span class="tipo t-{{ m.tipo }}">{{ m.tipo|etiqueta }}</span></td>
+            <td>{{ m.origen|nombre:"Tesorería" }}</td>
+            <td>{% if m.extraviado %}<strong style="color:#b91c1c">Extraviado</strong>{% else %}{{ m.destino|nombre:"Tesorería" }}{% endif %}</td>
+            <td class="num tenue">{{ m.turno_id|default:"—" }}</td>
+            <td>{% if m.traspaso_id %}{{ m.traspaso.estado|etiqueta }}{% if m.traspaso.distancia_metros is not None %} <span class="tenue">· {{ m.traspaso.distancia_metros|floatformat:0 }} m</span>{% endif %}{% elif m.resultado %}{{ m.resultado|etiqueta }}{% else %}Registrado{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="10" class="vacio">Sin movimientos para los criterios seleccionados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Validación -->
+  <section class="bloque firmas">
+    <div class="firma"><span class="linea"></span><strong>Supervisor / Tesorero</strong><small>Nombre, firma y fecha</small></div>
+    <div class="firma"><span class="linea"></span><strong>Administrador</strong><small>Nombre, firma y fecha</small></div>
+    <div class="nota-legal">
+      <i class="bi bi-shield-check"></i>
+      <p>Informe generado automáticamente por el <strong>Sistema de Trazabilidad para Llaves ATM</strong> a partir del historial de movimientos, que es inmutable y está protegido en la base de datos. Folio <strong>{{ folio }}</strong>.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

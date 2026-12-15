@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Auditorías{% endblock %}
+{% block encabezado %}Auditorías y arqueo{% endblock %}
+{% block subtitulo %}Conciliación de turnos entregados y seguimiento de diferencias{% endblock %}
+{% block titulo_ruta %}Auditorías{% endblock %}
+{% block hero_color %}c-verde{% endblock %}
+{% block hero_icono %}bi-clipboard-check-fill{% endblock %}
+{% block hero_deco %}bi-clipboard2-data{% endblock %}
+{% block contenido %}
+{% if incidencias %}
+<div class="card border-danger-subtle mb-4 aparecer" style="background:linear-gradient(180deg,#fff,#fff7f7)">
+  <div class="card-header d-flex align-items-center gap-2 text-danger"><i class="bi bi-exclamation-triangle-fill" style="color:inherit"></i>Diferencias pendientes <span class="badge rounded-pill text-bg-danger">{{ incidencias|length }}</span></div>
+  <ul class="list-group list-group-flush">
+    {% for i in incidencias %}
+    <li class="list-group-item p-3" style="background:transparent">
+      <div class="row g-3 align-items-start">
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <strong>Incidencia #{{ i.id_incidencia }}</strong>{{ i.estado|estado }}<span class="badge text-bg-light border">{{ i.tipo|etiqueta }}</span>
+          </div>
+          <div class="small text-body-secondary mb-2">Turno #{{ i.turno_id }} · {{ i.turno.vigilante.nombre }} · reportada {{ i.fecha_reporte|date:"d M H:i" }} por {{ i.usuario_reporta.nombre }}</div>
+          <div class="small p-2 rounded-3 border bg-white" style="white-space: pre-line">{{ i.descripcion }}</div>
+        </div>
+        <div class="col-lg-5">
+          {% if es_tesorero %}
+          <form method="post" action="{% url 'panel:incidencia_resolver' i.pk %}">
+            {% csrf_token %}
+            <label class="form-label small fw-semibold">Resolución</label>
+            <div class="input-group">
+              <input class="form-control" name="observacion" placeholder="¿Cómo se resolvió?" required>
+              <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1"></i>Resolver</button>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% include "partials/filtros.html" with form=filtro %}
+<div class="card acento c-verde aparecer aparecer-1">
+  <div class="card-header d-flex justify-content-between align-items-center"><span><span class="icono-header"><i class="bi bi-list-check"></i></span>Turnos para arqueo</span><span class="badge rounded-pill text-bg-success">{{ pagina.paginator.count }}</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Turno</th><th>Vigilante</th><th>Inicio</th><th>Entrega</th><th>Arqueo</th><th>Estado</th><th class="text-end">Acción</th></tr></thead>
+      <tbody>
+      {% for t in pagina %}
+        <tr>
+          <td class="fw-semibold">#{{ t.id_turno }}</td>
+          <td>{{ t.vigilante|persona }}</td>
+          <td class="fecha">{{ t.fecha_inicio|date:"d M Y" }}<small>{{ t.fecha_inicio|date:"H:i" }}</small></td>
+          <td class="fecha">{% if t.fecha_entrega %}{{ t.fecha_entrega|date:"d M Y" }}<small>{{ t.fecha_entrega|date:"H:i" }}</small>{% else %}—{% endif %}</td>
+          <td class="fecha">{% if t.fecha_arqueo %}{{ t.fecha_arqueo|date:"d M Y" }}<small>{{ t.fecha_arqueo|date:"H:i" }}</small>{% else %}—{% endif %}</td>
+          <td><div class="d-flex flex-column gap-1 align-items-start">{{ t.estado|estado }}{% if t.con_diferencias %}{{ "con_diferencias"|estado }}{% endif %}</div></td>
+          <td class="text-end">
+            {% if t.estado == cat.EstadoTurno.ENTREGADO and es_tesorero %}
+              <a class="btn btn-primary btn-sm" href="{% url 'panel:auditoria_nueva' %}?turno={{ t.pk }}"><i class="bi bi-clipboard-check me-1"></i>Arquear</a>
+            {% else %}
+              <a class="btn btn-light border btn-sm" href="{% url 'panel:auditoria_nueva' %}?turno={{ t.pk }}"><i class="bi bi-eye me-1"></i>Ver</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7"><div class="vacio"><i class="bi bi-clipboard-check"></i>No hay turnos para los filtros seleccionados.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}

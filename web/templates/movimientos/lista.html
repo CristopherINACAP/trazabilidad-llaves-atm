@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block autoactualizar %}30{% endblock %}
+{% block titulo %}Movimientos{% endblock %}
+{% block encabezado %}Movimientos{% endblock %}
+{% block subtitulo %}Historial inmutable de retiros, traspasos y devoluciones{% endblock %}
+{% block titulo_ruta %}Movimientos{% endblock %}
+{% block hero_color %}c-turquesa{% endblock %}
+{% block hero_icono %}bi-arrow-left-right{% endblock %}
+{% block hero_deco %}bi-arrow-repeat{% endblock %}
+{% block contenido %}
+{% include "partials/filtros.html" with form=filtro %}
+<div class="card acento c-turquesa aparecer aparecer-1">
+  <div class="card-header d-flex justify-content-between align-items-center"><span><span class="icono-header"><i class="bi bi-journal-text"></i></span>Registro de movimientos</span><span class="badge rounded-pill" style="background:#0d9488">{{ pagina.paginator.count }}</span></div>
+  {% include "partials/tabla_movimientos.html" with movimientos=pagina.object_list %}
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}

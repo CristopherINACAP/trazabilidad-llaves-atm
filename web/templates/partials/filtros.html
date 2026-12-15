@@ -1,0 +1,15 @@
+{# Barra de filtros genérica. Uso: {% include "partials/filtros.html" with form=filtro %} #}
+<form method="get" class="filtros mb-4 aparecer">
+  <div class="row g-3 align-items-end">
+    {% for campo in form %}
+      <div class="col-6 col-md">
+        <label class="form-label mb-1" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+      </div>
+    {% endfor %}
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button class="btn btn-primary btn-sm px-3" type="submit" data-sin-carga><i class="bi bi-funnel me-1"></i>Filtrar</button>
+      <a class="btn btn-light btn-sm border" href="{{ request.path }}" data-bs-toggle="tooltip" title="Quitar filtros"><i class="bi bi-arrow-counterclockwise"></i></a>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Llaveros{% endblock %}
+{% block encabezado %}Llaveros{% endblock %}
+{% block subtitulo %}Catálogo de llaveros y su custodio actual{% endblock %}
+{% block acciones %}{% if es_tesorero %}<a class="btn btn-primary" href="{% url 'panel:llavero_nuevo' %}"><i class="bi bi-plus-lg me-1"></i>Nuevo llavero</a>{% endif %}{% endblock %}
+{% block titulo_ruta %}Llaveros{% endblock %}
+{% block hero_color %}c-azul{% endblock %}
+{% block hero_icono %}bi-key-fill{% endblock %}
+{% block hero_deco %}bi-key{% endblock %}
+{% block contenido %}
+{% include "partials/filtros.html" with form=filtro %}
+<form method="get" action="{% url 'panel:llavero_etiquetas' %}" id="form-etiquetas"></form>
+<div class="card acento c-azul aparecer aparecer-1">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><span class="icono-header"><i class="bi bi-key"></i></span>Catálogo de llaveros <span class="badge rounded-pill text-bg-primary ms-1">{{ pagina.paginator.count }}</span></span>
+    {% if es_tesorero %}
+    <span class="d-flex gap-2">
+      <button class="btn btn-sm btn-primary" type="submit" form="form-etiquetas" id="btn-etq-sel" disabled data-sin-carga>
+        <i class="bi bi-upc-scan me-1"></i>Etiquetas de seleccionados (<span data-contador-etq>0</span>)</button>
+      <a class="btn btn-sm btn-light border" href="{% url 'panel:llavero_etiquetas' %}?todos=1&q={{ request.GET.q|urlencode }}&estado={{ request.GET.estado|urlencode }}"
+         data-bs-toggle="tooltip" title="Todos los llaveros que cumplen el filtro actual"><i class="bi bi-printer me-1"></i>Etiquetas de todos ({{ pagina.paginator.count }})</a>
+    </span>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr>{% if es_tesorero %}<th style="width:36px"><input class="form-check-input" type="checkbox" id="etq-todos" aria-label="Seleccionar todos los de esta página"></th>{% endif %}<th>Llavero</th><th>Zona</th><th>Estado</th><th>Custodio actual</th><th class="text-end">Acciones</th></tr></thead>
+      <tbody>
+      {% for l in pagina %}
+        <tr>
+          {% if es_tesorero %}<td><input class="form-check-input etq-check" type="checkbox" name="ids" value="{{ l.pk }}" form="form-etiquetas" aria-label="Seleccionar {{ l.codigo }}"></td>{% endif %}
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              <span class="tipo-mov {% if l.estado == cat.EstadoLlavero.ASIGNADO %}c-azul{% elif l.estado == cat.EstadoLlavero.OBSERVADO %}c-gris{% else %}c-verde{% endif %}"><span class="ico"><i class="bi bi-key-fill"></i></span></span>
+              <div class="lh-sm">
+                <a class="codigo text-decoration-none" href="{% url 'panel:llavero_detalle' l.pk %}">{{ l.codigo }}</a>
+                <div class="small text-body-secondary">{{ l.descripcion|default:"Sin descripción" }} · ID {{ l.id_llavero }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{% if l.zona %}<i class="bi bi-geo-alt text-body-secondary me-1"></i>{{ l.zona }}{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+          <td>{% if l.extraviado %}{{ "extraviado"|estado }}{% else %}{{ l.estado|estado }}{% endif %}</td>
+          <td>{% if l.custodia_activa %}
+                <span class="persona">{{ l.custodia_activa.usuario|avatar:"sm" }}<span class="detalle">{{ l.custodia_activa.usuario.nombre }}<br><small>desde {{ l.custodia_activa.fecha_inicio|date:"d M H:i" }}</small></span></span>
+              {% elif l.extraviado %}<span class="text-danger small fw-semibold"><i class="bi bi-exclamation-octagon me-1"></i>Extraviado · incidencia abierta</span>{% else %}<span class="text-body-secondary small"><i class="bi bi-building me-1"></i>En tesorería</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-light btn-sm border" href="{% url 'panel:llavero_detalle' l.pk %}" data-bs-toggle="tooltip" title="Historial y cadena de custodia"><i class="bi bi-clock-history"></i></a>
+            {% if es_tesorero %}<a class="btn btn-light btn-sm border" href="{% url 'panel:llavero_editar' l.pk %}" data-bs-toggle="tooltip" title="Editar"><i class="bi bi-pencil"></i></a>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="vacio"><i class="bi bi-key"></i>No hay llaveros que coincidan con la búsqueda.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var checks = document.querySelectorAll(".etq-check"), todos = document.getElementById("etq-todos"),
+      btn = document.getElementById("btn-etq-sel"), cont = document.querySelector("[data-contador-etq]");
+  if (!btn) return;
+  function actualizar() {
+    var n = Array.prototype.filter.call(checks, function (c) { return c.checked; }).length;
+    cont.textContent = n; btn.disabled = n === 0;
+    if (todos) todos.checked = n > 0 && n === checks.length;
+  }
+  checks.forEach(function (c) { c.addEventListener("change", actualizar); });
+  if (todos) todos.addEventListener("change", function () { checks.forEach(function (c) { c.checked = todos.checked; }); actualizar(); });
+})();
+</script>
+{% endblock %}

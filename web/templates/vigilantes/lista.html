@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Vigilantes{% endblock %}
+{% block encabezado %}Vigilantes{% endblock %}
+{% block subtitulo %}Personal operativo y su situación actual{% endblock %}
+{% block acciones %}<span class="btn btn-light border disabled" style="opacity:1"><i class="bi bi-people me-1"></i>{{ vigilantes|length }} vigilante{{ vigilantes|length|pluralize }}</span>
+  {% if es_admin %}<a class="btn btn-light" href="{% url 'panel:usuario_nuevo' %}?rol=vigilante&volver=vigilantes"><i class="bi bi-person-plus me-1"></i>Nuevo vigilante</a>{% endif %}{% endblock %}
+{% block titulo_ruta %}Vigilantes{% endblock %}
+{% block hero_color %}c-azul{% endblock %}
+{% block hero_icono %}bi-people-fill{% endblock %}
+{% block hero_deco %}bi-person-badge{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  {% for v in vigilantes %}
+    <div class="col-md-6 col-xl-4 aparecer aparecer-{{ forloop.counter|stringformat:'s'|slice:'-1:' }}">
+      <div class="card card-elevable ficha-color {% if v.turno_activo %}c-azul{% else %}c-gris{% endif %} h-100">
+        <div class="card-body p-4">
+          <div class="cabecera-ficha d-flex justify-content-end mb-n2">
+            {% if not v.activo %}<span class="estado c-rojo" style="background:rgba(255,255,255,.92)">Inactivo</span>
+            {% elif v.turno_activo %}{{ "en_curso"|estado }}{% else %}<span class="estado c-gris" style="background:rgba(255,255,255,.92)">Fuera de turno</span>{% endif %}
+          </div>
+          <div class="d-flex align-items-end gap-3 mb-3">
+            {{ v|avatar:"lg" }}
+            <div class="flex-grow-1 lh-sm pb-1">
+              <div class="fw-semibold">{{ v.nombre }}</div>
+              <div class="small text-body-secondary"><i class="bi bi-at"></i>{{ v.nombre_usuario }}</div>
+            </div>
+          </div>
+          <div class="row g-2 text-center">
+            <div class="col-6"><div class="mini-dato">
+              <div class="small text-body-secondary"><i class="bi bi-clock me-1"></i>Turno</div>
+              {% if v.turno_activo %}<div class="fw-semibold text-primary">#{{ v.turno_activo.pk }}</div><div class="small text-body-secondary">desde {{ v.turno_activo.fecha_inicio|date:"H:i" }}</div>
+              {% else %}<div class="fw-semibold text-body-secondary">—</div><div class="small">&nbsp;</div>{% endif %}
+            </div></div>
+            <div class="col-6"><div class="mini-dato">
+              <div class="small text-body-secondary"><i class="bi bi-key me-1"></i>En custodia</div>
+              <div class="fw-semibold fs-5 {% if v.en_custodia %}text-primary{% endif %}">{{ v.en_custodia }}</div>
+              <div class="small text-body-secondary">llavero{{ v.en_custodia|pluralize }}</div>
+            </div></div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <a class="btn btn-light border btn-sm flex-fill" href="{% url 'panel:turnos' %}?vigilante={{ v.pk }}"><i class="bi bi-clock-history me-1"></i>Turnos</a>
+            <a class="btn btn-light border btn-sm flex-fill" href="{% url 'panel:movimientos' %}?vigilante={{ v.pk }}"><i class="bi bi-arrow-left-right me-1"></i>Movimientos</a>
+          </div>
+          {% if es_admin %}
+          <div class="d-flex gap-2 mt-2">
+            <a class="btn btn-outline-primary btn-sm flex-fill" href="{% url 'panel:usuario_editar' v.pk %}?volver=vigilantes"><i class="bi bi-pencil me-1"></i>Editar</a>
+            <form method="post" action="{% url 'panel:usuario_eliminar' v.pk %}" class="flex-fill d-flex">{% csrf_token %}
+              <input type="hidden" name="volver" value="vigilantes">
+              <button class="btn btn-outline-danger btn-sm flex-fill" type="submit"
+                {% if v.turno_activo or v.en_custodia %}disabled title="Tiene turno en curso o llaveros a su nombre"{% endif %}
+                onclick="return confirm('¿Eliminar al vigilante {{ v.nombre|escapejs }}?\n\nSi ya tiene operaciones registradas no se borrará: quedará desactivado para conservar la trazabilidad.')"><i class="bi bi-trash3 me-1"></i>Eliminar</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="card"><div class="vacio"><i class="bi bi-people"></i>No hay vigilantes registrados.</div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

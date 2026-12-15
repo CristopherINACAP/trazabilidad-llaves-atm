@@ -1,0 +1,44 @@
+# =============================================================================
+# Archivos que NUNCA se suben a GitHub (secretos, entornos y archivos generados)
+# =============================================================================
+
+# --- Secretos ---------------------------------------------------------------
+# Contraseña de Supabase y SECRET_KEY: cada persona crea su propio .env desde .env.example
+.env
+.env.*
+!.env.example
+!.env.produccion.ejemplo
+# Clave de firma de la APK: se respalda aparte (pendrive / gestor de contraseñas), nunca en el repositorio
+*.jks
+*.keystore
+key.properties
+
+# --- Python / Django ----------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+staticfiles/
+*.sqlite3
+*.log
+
+# --- Flutter / Android --------------------------------------------------------
+movil/build/
+movil/.dart_tool/
+movil/.flutter-plugins
+movil/.flutter-plugins-dependencies
+movil/android/.gradle/
+movil/android/local.properties
+movil/android/app/.cxx/
+*.iml
+
+# --- Paquetes, APK y respaldos (se generan o guardan fuera del repositorio) ---
+*.apk
+*.aab
+*.zip
+
+# --- Editores y sistema -------------------------------------------------------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

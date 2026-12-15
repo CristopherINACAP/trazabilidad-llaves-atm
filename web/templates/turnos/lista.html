@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Turnos{% endblock %}
+{% block encabezado %}Turnos{% endblock %}
+{% block subtitulo %}Jornadas de los vigilantes y su estado de arqueo{% endblock %}
+{% block titulo_ruta %}Turnos{% endblock %}
+{% block hero_color %}c-violeta{% endblock %}
+{% block hero_icono %}bi-clock-history{% endblock %}
+{% block hero_deco %}bi-calendar-week{% endblock %}
+{% block contenido %}
+{% include "partials/filtros.html" with form=filtro %}
+<div class="card acento c-violeta aparecer aparecer-1">
+  <div class="card-header d-flex justify-content-between align-items-center"><span><span class="icono-header"><i class="bi bi-calendar-week"></i></span>Turnos registrados</span><span class="badge rounded-pill" style="background:#7c3aed">{{ pagina.paginator.count }}</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Turno</th><th>Vigilante</th><th>Supervisor</th><th>Placa</th><th>Inicio</th><th>Entrega</th><th>Arqueo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for t in pagina %}
+        <tr>
+          <td class="fw-semibold">#{{ t.id_turno }}</td>
+          <td>{{ t.vigilante|persona }}</td>
+          <td class="small">{{ t.supervisor.nombre }}</td>
+          <td>{% if t.placa %}<span class="badge text-bg-light border codigo">{{ t.placa }}</span>{% else %}—{% endif %}</td>
+          <td class="fecha">{{ t.fecha_inicio|date:"d M Y" }}<small>{{ t.fecha_inicio|date:"H:i" }}</small></td>
+          <td class="fecha">{% if t.fecha_entrega %}{{ t.fecha_entrega|date:"d M Y" }}<small>{{ t.fecha_entrega|date:"H:i" }}</small>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+          <td class="fecha">{% if t.fecha_arqueo %}{{ t.fecha_arqueo|date:"d M Y" }}<small>{{ t.fecha_arqueo|date:"H:i" }}</small>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+          <td><div class="d-flex flex-column gap-1 align-items-start">{{ t.estado|estado }}{% if t.con_diferencias %}{{ "con_diferencias"|estado }}{% endif %}</div></td>
+          <td class="text-end"><a class="btn btn-light btn-sm border" href="{% url 'panel:auditoria_nueva' %}?turno={{ t.pk }}" data-bs-toggle="tooltip" title="Ver detalle y arqueo"><i class="bi bi-eye"></i></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="9"><div class="vacio"><i class="bi bi-clock-history"></i>Sin turnos para los filtros seleccionados.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% if messages %}
+<div class="avisos">
+  {% for m in messages %}
+    {% with t=m.tags|default:"info" %}
+    <div class="alert alert-{% if t == 'error' %}danger{% else %}{{ t }}{% endif %} alert-dismissible fade show" role="alert">
+      <i class="bi {% if t == 'success' %}bi-check-circle-fill{% elif t == 'error' %}bi-x-octagon-fill{% elif t == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+      <div class="flex-grow-1 small">{{ m }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    {% endwith %}
+  {% endfor %}
+</div>
+{% endif %}

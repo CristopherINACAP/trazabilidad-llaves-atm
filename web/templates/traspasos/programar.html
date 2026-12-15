@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Programar traspaso{% endblock %}
+{% block encabezado %}Programar traspaso{% endblock %}
+{% block subtitulo %}Indique qué llaveros entrega un vigilante a otro en la calle; ambos lo verán en la app y podrán hacer el traspaso por QR{% endblock %}
+{% block acciones %}<a class="btn btn-light border" href="{% url 'panel:traspasos' %}"><i class="bi bi-arrow-left me-1"></i>Traspasos</a>{% endblock %}
+{% block titulo_ruta %}Programar traspaso{% endblock %}
+{% block hero_color %}c-turquesa{% endblock %}
+{% block hero_icono %}bi-arrow-left-right{% endblock %}
+{% block hero_deco %}bi-qr-code{% endblock %}
+{% block contenido %}
+{% if not jornada_actual %}
+<div class="alert alert-warning d-flex align-items-center gap-2 aparecer"><i class="bi bi-door-open fs-4"></i>
+  <div>Debe <strong>iniciar su jornada</strong> (barra superior) para programar traspasos.</div></div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-xl-8 aparecer">
+    <div class="card acento c-turquesa">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-person-up"></i></span>1. Vigilante que entrega</div>
+      <div class="card-body">
+        <form method="get" class="d-flex gap-2 flex-wrap align-items-end">
+          <div class="flex-grow-1" style="min-width:240px">
+            <label class="form-label small fw-semibold" for="origen">Vigilante en turno</label>
+            <select class="form-select" name="origen" id="origen" onchange="this.form.submit()">
+              <option value="">Seleccione…</option>
+              {% for v in en_turno %}<option value="{{ v.pk }}" {% if origen and v.pk == origen.pk %}selected{% endif %}>{{ v.nombre }}</option>{% endfor %}
+            </select>
+          </div>
+          <noscript><button class="btn btn-light border" type="submit">Ver llaveros</button></noscript>
+        </form>
+        {% if not en_turno %}<div class="vacio py-3"><i class="bi bi-person-x"></i>No hay vigilantes con turno en curso.</div>{% endif %}
+      </div>
+    </div>
+
+    {% if origen %}
+    <form method="post" class="mt-3">{% csrf_token %}
+      <input type="hidden" name="origen" value="{{ origen.pk }}">
+      <div class="card acento c-turquesa">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><span class="icono-header"><i class="bi bi-key"></i></span>2. Llaveros que entrega {{ origen.nombre }}</span>
+          {% if disponibles %}<button class="btn btn-sm btn-light border" type="button" id="todos">Seleccionar todos</button>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush">
+          {% for c in disponibles %}
+          <li class="list-group-item">
+            <label class="d-flex align-items-center gap-3 m-0" style="cursor:pointer">
+              <input class="form-check-input m-0 llave" type="checkbox" name="llaveros" value="{{ c.llavero_id }}" {% if c.llavero_id|stringformat:"s" in elegidos %}checked{% endif %}>
+              <span class="codigo">{{ c.llavero.codigo }}</span>
+              <span class="small text-body-secondary flex-grow-1">{{ c.llavero.descripcion|default:"" }}{% if c.llavero.zona %} · {{ c.llavero.zona }}{% endif %}</span>
+              <span class="small text-body-secondary">desde {{ c.fecha_inicio|date:"H:i" }}</span>
+            </label>
+          </li>
+          {% empty %}
+          <li class="list-group-item"><div class="vacio py-3"><i class="bi bi-key"></i>{{ origen.nombre }} no tiene llaveros disponibles para traspasar (sin custodia, o con traspaso o devolución en curso).</div></li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if disponibles %}
+      <div class="card acento c-ambar mt-3">
+        <div class="card-header"><span class="icono-header"><i class="bi bi-person-down"></i></span>3. Vigilante que recibe</div>
+        <div class="card-body">
+          <select class="form-select mb-3" name="destino" required>
+            <option value="">Seleccione…</option>
+            {% for v in destinos %}<option value="{{ v.pk }}" {% if v.pk|stringformat:"s" == destino_elegido %}selected{% endif %}>{{ v.nombre }}</option>{% endfor %}
+          </select>
+          {% if not destinos %}<div class="small text-danger">No hay otro vigilante en turno para recibir.</div>{% endif %}
+          <label class="form-label small fw-semibold" for="observacion">Indicaciones (opcional)</label>
+          <input class="form-control" name="observacion" id="observacion" maxlength="300" value="{{ observacion }}" placeholder="ej. Encontrarse en Av. Providencia con Los Leones">
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary px-4" type="submit" {% if not jornada_actual %}disabled{% endif %}><i class="bi bi-send-check me-1"></i>Programar traspaso</button>
+        <a class="btn btn-light border" href="{% url 'panel:traspasos' %}">Cancelar</a>
+      </div>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+  <div class="col-xl-4 aparecer aparecer-2">
+    <div class="card border-0" style="background: linear-gradient(135deg, #f0fdfa, #eff6ff)">
+      <div class="card-body p-4 small text-body-secondary">
+        <h3 class="h6 fw-bold text-body"><i class="bi bi-info-circle text-primary me-2"></i>Qué pasa después</h3>
+        <ol class="ps-3 mb-0">
+          <li class="mb-2">Los dos vigilantes reciben una notificación en la app con los llaveros, quién entrega y quién recibe.</li>
+          <li class="mb-2">Se habilita el traspaso: quien entrega genera el QR y quien recibe lo escanea en el punto de encuentro (geocerca y huella GPS como siempre).</li>
+          <li class="mb-2">La orden vence en <strong>{{ vigencia }} minutos</strong> si no se ejecuta. Puede cancelarla en Traspasos.</li>
+          <li>Sin una orden vigente, la app mantiene desactivado el traspaso.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var b = document.getElementById("todos");
+  if (b) b.addEventListener("click", function () {
+    var c = document.querySelectorAll(".llave"), todos = Array.prototype.every.call(c, function (x) { return x.checked; });
+    c.forEach(function (x) { x.checked = !todos; });
+  });
+})();
+</script>
+{% endblock %}

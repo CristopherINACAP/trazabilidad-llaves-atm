@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block cuerpo %}
+<div class="login">
+  <section class="panel-marca">
+    <div class="malla"></div>
+    <div class="position-relative d-flex align-items-center gap-3 aparecer">
+      <span class="marca-logo"><i class="bi bi-key-fill"></i></span>
+      <div><div class="small opacity-75" style="letter-spacing:.08em;text-transform:uppercase;font-size:.72rem">Sistema de Trazabilidad para</div><strong class="fs-4">Llaves ATM</strong></div>
+    </div>
+    <div class="position-relative" style="max-width: 460px">
+      <h1 class="aparecer aparecer-1">Cada llavero, siempre con un responsable.</h1>
+      <p class="opacity-75 mb-4 aparecer aparecer-2">Retiro, traspaso con geocerca y devolución registrados en una cadena de custodia que no se puede alterar.</p>
+      <div class="rasgo aparecer aparecer-3"><i class="bi bi-qr-code-scan"></i><div><strong>Traspasos con QR de un solo uso</strong><div class="small opacity-75">Validados por distancia entre vigilantes.</div></div></div>
+      <div class="rasgo aparecer aparecer-4"><i class="bi bi-shield-check"></i><div><strong>Historial inmutable</strong><div class="small opacity-75">Movimientos y auditoría protegidos en la base de datos.</div></div></div>
+      <div class="rasgo aparecer aparecer-5"><i class="bi bi-clipboard2-data"></i><div><strong>Arqueo por turno</strong><div class="small opacity-75">Diferencias detectadas y seguidas hasta su resolución.</div></div></div>
+    </div>
+    <div class="position-relative small opacity-50">© {% now "Y" %} · Sistema de Trazabilidad para Llaves ATM</div>
+  </section>
+
+  <section class="panel-form">
+    <div class="caja aparecer aparecer-2">
+      <div class="d-lg-none text-center mb-4"><span class="marca-logo mx-auto"><i class="bi bi-key-fill"></i></span></div>
+      <h2 class="h3 fw-bold mb-1">Bienvenido</h2>
+      <p class="small fw-semibold text-primary mb-1">Sistema de Trazabilidad para Llaves ATM</p>
+      <p class="text-body-secondary mb-4">Ingrese con su usuario de supervisor o administrador.</p>
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger d-flex gap-2 align-items-start py-2"><i class="bi bi-exclamation-octagon-fill mt-1"></i><div>{{ form.non_field_errors|join:" " }}</div></div>
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label class="form-label fw-semibold small" for="id_username">Usuario</label>
+        <div class="input-group mb-3">
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input class="form-control form-control-lg" id="id_username" name="username" value="{{ form.username.value|default:'' }}" placeholder="ej. pfuentes" autocomplete="username" autofocus required>
+        </div>
+        <label class="form-label fw-semibold small" for="id_password">Contraseña</label>
+        <div class="input-group mb-4">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input class="form-control form-control-lg" id="id_password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required style="border-radius:0">
+          <button class="btn btn-light border" type="button" data-ver-clave="id_password" aria-label="Mostrar contraseña" style="border-radius:0 10px 10px 0"><i class="bi bi-eye"></i></button>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Ingresar <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+      <p class="small text-body-secondary mt-4 mb-0"><i class="bi bi-phone me-1"></i>Los vigilantes operan desde la aplicación móvil.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

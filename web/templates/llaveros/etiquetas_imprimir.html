@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Etiquetas de llaveros</title>
+  {% include "llaveros/_etiquetas_css.html" %}
+  <style>
+    @page { size: {% if formato == "rollo_50x25" %}{{ f.ancho|stringformat:"s" }}mm {{ f.alto|stringformat:"s" }}mm{% else %}A4 portrait{% endif %}; margin: 0; }
+    html, body { margin: 0; padding: 0; background: #e5e7eb; }
+    .hoja-etq { margin: 0 auto 6mm; box-shadow: 0 1px 6px rgba(0,0,0,.25); page-break-after: always; break-after: page; }
+    .hoja-etq:last-of-type { page-break-after: auto; break-after: auto; }
+    .aviso { font: 13px Arial, sans-serif; text-align: center; padding: 10px; color: #334155; }
+    @media print {
+      html, body { background: #fff; }
+      .hoja-etq { margin: 0; box-shadow: none; }
+      .aviso { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <p class="aviso">Imprima al <strong>100 % (tamaño real)</strong>, sin "ajustar a la página" y sin márgenes.
+    {{ llaveros|length }} llavero{{ llaveros|length|pluralize }} · {{ f.nombre }}.</p>
+  {% if formato == "rollo_50x25" %}
+    {% for hoja in hojas %}{% for e in hoja %}{% if e %}
+      <div class="hoja-etq">{% include "llaveros/_etiqueta.html" %}</div>
+    {% endif %}{% endfor %}{% endfor %}
+  {% else %}
+    {% for hoja in hojas %}
+      <div class="hoja-etq">{% for e in hoja %}{% include "llaveros/_etiqueta.html" %}{% endfor %}</div>
+    {% endfor %}
+  {% endif %}
+  <script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body>
+</html>

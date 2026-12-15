@@ -1,0 +1,19 @@
+{# Medidas físicas de la hoja/etiqueta según el formato elegido (mm reales al imprimir al 100 %). #}
+<style>
+  .hoja-etq {
+    --cols: {{ f.columnas }}; --ancho: {{ f.ancho|stringformat:"s" }}mm; --alto: {{ f.alto|stringformat:"s" }}mm;
+    --msup: {{ f.margen_sup|stringformat:"s" }}mm; --mizq: {{ f.margen_izq|stringformat:"s" }}mm; --sep: {{ f.separacion|stringformat:"s" }}mm;
+    display: grid; grid-template-columns: repeat(var(--cols), var(--ancho)); grid-auto-rows: var(--alto);
+    column-gap: var(--sep); padding: var(--msup) 0 0 var(--mizq); background: #fff;
+    {% if formato == "rollo_50x25" %}width: var(--ancho);{% else %}width: 210mm; height: 297mm;{% endif %}
+    box-sizing: border-box;
+  }
+  .etq { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2.2mm 3mm 1.6mm; overflow: hidden; color: #000; font-family: Arial, "Helvetica Neue", sans-serif; }
+  .etq-barras { width: 100%; flex: 1 1 auto; min-height: 0; }
+  .etq-barras svg { display: block; width: 100%; height: 100%; }
+  .etq-codigo { font-family: "Consolas", "Courier New", monospace; font-weight: 700; letter-spacing: .08em;
+    font-size: {% if f.alto < 24 %}2.6mm{% else %}3.6mm{% endif %}; line-height: 1.15; margin-top: .8mm; }
+  .etq-pie { font-size: {% if f.alto < 24 %}1.4mm{% else %}1.9mm{% endif %}; line-height: 1.1; margin-top: .4mm; color: #333; white-space: nowrap; }
+  {% if f.alto < 24 %}.etq-pie { display: none; }{% endif %}
+</style>

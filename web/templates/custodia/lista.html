@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block autoactualizar %}30{% endblock %}
+{% block titulo %}Custodia actual{% endblock %}
+{% block encabezado %}Custodia actual{% endblock %}
+{% block subtitulo %}Quién tiene cada llavero en este momento{% endblock %}
+{% block acciones %}<span class="btn btn-light border disabled" style="opacity:1"><i class="bi bi-shield-lock me-1"></i>{{ custodias|length }} en custodia</span>{% endblock %}
+{% block titulo_ruta %}Custodia actual{% endblock %}
+{% block hero_color %}c-violeta{% endblock %}
+{% block hero_icono %}bi-shield-lock-fill{% endblock %}
+{% block hero_deco %}bi-shield-check{% endblock %}
+{% block contenido %}
+{% include "partials/filtros.html" with form=filtro %}
+<div class="row g-3">
+  {% for c in custodias %}
+    <div class="col-md-6 col-xl-4 aparecer aparecer-{{ forloop.counter|stringformat:'s'|slice:'-1:' }}">
+      <div class="card card-elevable ficha-color c-violeta h-100">
+        <div class="card-body">
+          <div class="cabecera-ficha d-flex justify-content-between align-items-start mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="d-inline-grid rounded-3" style="width:34px;height:34px;place-items:center;background:rgba(255,255,255,.2)"><i class="bi bi-key-fill"></i></span>
+              <a class="codigo text-decoration-none text-white" href="{% url 'panel:llavero_detalle' c.llavero_id %}">{{ c.llavero.codigo }}</a>
+            </div>
+            {{ c.llavero.estado|estado }}
+          </div>
+          {% if c.devolucion_pendiente %}<div class="mb-2"><a href="{% url 'panel:devoluciones' %}" class="estado c-verde pulso text-decoration-none">Devolución esperando recepción</a></div>{% endif %}
+          <div class="small text-body-secondary mb-3"><i class="bi bi-geo-alt me-1"></i>{{ c.llavero.descripcion|default:"Sin descripción" }}{% if c.llavero.zona %} · {{ c.llavero.zona }}{% endif %}</div>
+          <div class="d-flex align-items-center gap-3 mini-dato">
+            {{ c.usuario|avatar }}
+            <div class="flex-grow-1 lh-sm"><strong>{{ c.usuario.nombre }}</strong>
+              <div class="small text-body-secondary">Turno #{{ c.turno_id }} · {{ c.turno.estado|etiqueta }}</div></div>
+          </div>
+          <div class="d-flex justify-content-between small text-body-secondary mt-3">
+            <span><i class="bi bi-clock me-1"></i>Desde {{ c.fecha_inicio|date:"d M H:i" }}</span>
+            <span class="fw-semibold" style="color:#7c3aed">{{ c.fecha_inicio|timesince }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="card"><div class="vacio"><i class="bi bi-check2-circle"></i>No hay llaveros en custodia: todos están en tesorería.</div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

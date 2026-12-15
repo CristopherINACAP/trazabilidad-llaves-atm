@@ -1,0 +1,44 @@
+{% with n=request.resolver_match.url_name %}
+<aside class="lateral">
+  <a class="marca" href="{% url 'panel:dashboard' %}">
+    <span class="marca-logo"><i class="bi bi-key-fill"></i></span>
+    <span><small class="mb-1" style="font-size:.66rem;letter-spacing:.06em;text-transform:uppercase">Sistema de Trazabilidad para</small><strong>Llaves ATM</strong></span>
+  </a>
+
+  <div class="seccion">General</div>
+  <a class="nav-link {% if n == 'dashboard' %}active{% endif %}" href="{% url 'panel:dashboard' %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+
+  <div class="seccion">Operación</div>
+  <a class="nav-link {% if n|slice:':7' == 'llavero' %}active{% endif %}" href="{% url 'panel:llaveros' %}"><i class="bi bi-key"></i>Llaveros</a>
+  <a class="nav-link {% if n == 'custodia' %}active{% endif %}" href="{% url 'panel:custodia' %}"><i class="bi bi-shield-lock"></i>Custodia actual</a>
+  <a class="nav-link {% if n == 'movimientos' %}active{% endif %}" href="{% url 'panel:movimientos' %}"><i class="bi bi-arrow-left-right"></i>Movimientos</a>
+  <a class="nav-link {% if n|slice:':8' == 'traspaso' %}active{% endif %}" href="{% url 'panel:traspasos' %}"><i class="bi bi-geo-alt"></i>Traspasos
+    {% if menu.traspasos_alerta %}<span class="contador badge rounded-pill text-bg-danger" title="Traspasos con alertas (últimos 7 días)">{{ menu.traspasos_alerta }}</span>{% endif %}
+  </a>
+
+  <div class="seccion">Personal</div>
+  <a class="nav-link {% if n == 'turnos' %}active{% endif %}" href="{% url 'panel:turnos' %}"><i class="bi bi-clock-history"></i>Turnos</a>
+  <a class="nav-link {% if n == 'vigilantes' %}active{% endif %}" href="{% url 'panel:vigilantes' %}"><i class="bi bi-people"></i>Vigilantes</a>
+
+  <div class="seccion">Control</div>
+  <a class="nav-link {% if n == 'devoluciones' %}active{% endif %}" href="{% url 'panel:devoluciones' %}"><i class="bi bi-box-arrow-in-down-left"></i>Devoluciones
+    {% if menu.por_recibir %}<span class="contador badge rounded-pill text-bg-success" title="Devoluciones por recibir">{{ menu.por_recibir }}</span>{% endif %}
+  </a>
+  <a class="nav-link {% if n|slice:':9' == 'auditoria' %}active{% endif %}" href="{% url 'panel:auditorias' %}"><i class="bi bi-clipboard-check"></i>Auditorías
+    {% if menu.por_arquear %}<span class="contador badge rounded-pill text-bg-warning" title="Turnos por arquear">{{ menu.por_arquear }}</span>{% endif %}
+    {% if menu.diferencias %}<span class="contador badge rounded-pill text-bg-danger {% if menu.por_arquear %}ms-1{% endif %}" title="Diferencias pendientes" style="margin-left:{% if menu.por_arquear %}.25rem{% else %}auto{% endif %}">{{ menu.diferencias }}</span>{% endif %}
+  </a>
+  <a class="nav-link {% if n == 'reportes' %}active{% endif %}" href="{% url 'panel:reportes' %}"><i class="bi bi-bar-chart-line"></i>Reportes</a>
+
+  {% if es_admin %}
+  <div class="seccion">Administración</div>
+  <a class="nav-link {% if n|slice:':7' == 'usuario' %}active{% endif %}" href="{% url 'panel:usuarios' %}"><i class="bi bi-person-gear"></i>Usuarios</a>
+  <a class="nav-link {% if n == 'configuracion' %}active{% endif %}" href="{% url 'panel:configuracion' %}"><i class="bi bi-sliders"></i>Configuración</a>
+  {% endif %}
+
+  <div class="pie">
+    <div class="d-flex align-items-center gap-2"><i class="bi bi-database-check text-success"></i>Supabase PostgreSQL</div>
+    <div class="mt-1 opacity-75">MVP · {% now "Y" %}</div>
+  </div>
+</aside>
+{% endwith %}

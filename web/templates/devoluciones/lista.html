@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block autoactualizar %}20{% endblock %}
+{% block titulo %}Devoluciones por recibir{% endblock %}
+{% block encabezado %}Devoluciones por recibir{% endblock %}
+{% block subtitulo %}Confirme la recepción física de cada llavero que los vigilantes devuelven desde la app{% endblock %}
+{% block acciones %}<span class="btn btn-light border disabled" style="opacity:1"><i class="bi bi-inbox me-1"></i>{{ pendientes|length }} pendiente{{ pendientes|length|pluralize }}</span>{% endblock %}
+{% block titulo_ruta %}Devoluciones por recibir{% endblock %}
+{% block hero_color %}c-verde{% endblock %}
+{% block hero_icono %}bi-box-arrow-in-down-left{% endblock %}
+{% block hero_deco %}bi-inboxes{% endblock %}
+{% block contenido %}
+<div class="alert alert-light border d-flex gap-2 small aparecer">
+  <i class="bi bi-info-circle text-primary"></i>
+  <div>Mientras una devolución no se recibe, <strong>el llavero sigue a nombre del vigilante</strong> y este no puede cerrar su turno.
+    <strong>Recibido con daño</strong> abre una incidencia y deja el llavero <em>Observado</em>. <strong>No llegó</strong> anula la solicitud.
+    <span class="text-body-secondary">La página se actualiza sola cada 20 segundos.</span></div>
+</div>
+
+<div class="row g-3">
+  {% for c in pendientes %}
+    <div class="col-lg-6 col-xxl-4 aparecer aparecer-{{ forloop.counter|stringformat:'s'|slice:'-1:' }}">
+      <div class="card ficha-color {% if c.devolucion_resultado == 'con_observacion' %}c-ambar{% else %}c-verde{% endif %} h-100">
+        <div class="card-body">
+          <div class="cabecera-ficha d-flex justify-content-between align-items-start mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="d-inline-grid rounded-3" style="width:34px;height:34px;place-items:center;background:rgba(255,255,255,.2)"><i class="bi bi-key-fill"></i></span>
+              <span class="codigo text-white">{{ c.llavero.codigo }}</span>
+            </div>
+            <span class="estado {% if c.devolucion_resultado == 'con_observacion' %}c-ambar{% else %}c-verde{% endif %} pulso">Esperando recepción</span>
+          </div>
+          <div class="small text-body-secondary mb-3"><i class="bi bi-geo-alt me-1"></i>{{ c.llavero.descripcion|default:"Sin descripción" }}{% if c.llavero.zona %} · {{ c.llavero.zona }}{% endif %}</div>
+
+          <div class="d-flex align-items-center gap-3 mini-dato mb-3">
+            {{ c.usuario|avatar }}
+            <div class="flex-grow-1 lh-sm"><strong>{{ c.usuario.nombre }}</strong>
+              <div class="small text-body-secondary">Turno #{{ c.turno_id }} · solicitó {{ c.devolucion_solicitada_en|date:"H:i" }} ({{ c.devolucion_solicitada_en|timesince }})</div></div>
+          </div>
+          {% if c.devolucion_resultado == 'con_observacion' %}
+            <div class="alert alert-warning py-2 small mb-3"><i class="bi bi-chat-left-text me-1"></i><strong>Observación del vigilante:</strong> {{ c.devolucion_observacion }}</div>
+          {% endif %}
+
+          {% if puede_recibir %}
+          <form method="post" class="form-recepcion">
+            {% csrf_token %}
+            <input type="hidden" name="id_custodia" value="{{ c.pk }}">
+            <textarea class="form-control form-control-sm mb-2" name="observacion" rows="2" placeholder="Observación de tesorería (obligatoria si llegó dañado)"></textarea>
+            <div class="d-grid gap-2">
+              <button class="btn btn-success" type="submit" name="decision" value="conforme"><i class="bi bi-check2-circle me-1"></i>Recibido conforme</button>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-warning flex-fill" type="submit" name="decision" value="danado" data-requiere-obs><i class="bi bi-tools me-1"></i>Recibido con daño</button>
+                <button class="btn btn-outline-danger flex-fill" type="submit" name="decision" value="no_llego"
+                  data-confirmar="¿Confirma que {{ c.llavero.codigo }} NO llegó? Seguirá a nombre de {{ c.usuario.nombre }}."><i class="bi bi-x-circle me-1"></i>No llegó</button>
+              </div>
+            </div>
+          </form>
+          {% else %}
+            <div class="small text-body-secondary"><i class="bi bi-person-lock me-1"></i>Solo un supervisor puede recibir devoluciones.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="card"><div class="vacio"><i class="bi bi-inbox"></i>No hay devoluciones esperando recepción.</div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Daño: exige observación. "No llegó": pide confirmación.
+  document.querySelectorAll(".form-recepcion").forEach(function (form) {
+    form.addEventListener("submit", function (ev) {
+      var btn = ev.submitter, obs = form.querySelector("textarea");
+      if (btn && btn.hasAttribute("data-requiere-obs") && !obs.value.trim()) {
+        ev.preventDefault(); obs.classList.add("is-invalid"); obs.focus();
+        obs.placeholder = "Describa el daño del llavero para continuar";
+        return;
+      }
+      if (btn && btn.dataset.confirmar && !confirm(btn.dataset.confirmar)) ev.preventDefault();
+      if (btn && !ev.defaultPrevented) {
+        var h = document.createElement("input"); h.type = "hidden"; h.name = "decision"; h.value = btn.value; form.appendChild(h);
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}{% if objeto %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
+{% block encabezado %}{% if objeto %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
+{% block subtitulo %}{% if objeto %}{{ objeto.nombre }} · @{{ objeto.nombre_usuario }}{% else %}Crear un vigilante, tesorero o administrador{% endif %}{% endblock %}
+{% block titulo_ruta %}Usuarios{% endblock %}
+{% block hero_color %}c-violeta{% endblock %}
+{% block hero_icono %}{% if objeto %}bi-person-gear{% else %}bi-person-plus-fill{% endif %}{% endblock %}
+{% block hero_deco %}bi-people{% endblock %}
+{% block contenido %}
+{% with volver=request.GET.volver %}
+<div class="row g-4">
+  <div class="col-lg-7 aparecer">
+    <div class="card acento c-violeta">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-person-vcard"></i></span>Datos del usuario</div>
+      <div class="card-body p-4">
+        {% if form.non_field_errors %}<div class="alert alert-danger d-flex gap-2"><i class="bi bi-x-octagon-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+        {% if objeto %}
+          <div class="d-flex align-items-center gap-3 mb-4 p-3 rounded-3" style="background:#f8fafc;border:1px solid #e8edf5">
+            {{ objeto|avatar:"lg" }}
+            <div><div class="fw-semibold">{{ objeto.nombre }}</div>
+              <div class="small text-body-secondary"><i class="bi bi-at"></i>{{ objeto.nombre_usuario }} · {{ objeto.rol|estado }} {% if not objeto.activo %}<span class="estado c-gris">Inactivo</span>{% endif %}</div></div>
+          </div>
+        {% endif %}
+        <form method="post" novalidate autocomplete="off">
+          {% csrf_token %}
+          {% for campo in form %}
+            {% if campo.name == "activo" %}
+              <div class="form-check form-switch mb-3">
+                {{ campo }}
+                <label class="form-check-label fw-semibold small" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                <div class="form-text">Un usuario inactivo no puede ingresar al panel ni a la app.</div>
+              </div>
+            {% else %}
+              {% if campo.name == "clave" and objeto %}<hr class="my-4"><div class="small fw-semibold text-body-secondary text-uppercase mb-3" style="letter-spacing:.06em">Cambiar contraseña (opcional)</div>{% endif %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold small" for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+                {{ campo }}
+                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                {% for e in campo.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary px-4" type="submit"><i class="bi bi-check2 me-1"></i>{% if objeto %}Guardar cambios{% else %}Crear usuario{% endif %}</button>
+            <a class="btn btn-light border" href="{% if volver == 'vigilantes' %}{% url 'panel:vigilantes' %}{% else %}{% url 'panel:usuarios' %}{% endif %}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 aparecer aparecer-2">
+    <div class="card border-0" style="background: linear-gradient(135deg, #f5f3ff, #eff6ff)">
+      <div class="card-body p-4">
+        <h3 class="h6 fw-bold"><i class="bi bi-info-circle text-primary me-2"></i>Roles y acceso</h3>
+        <ul class="small text-body-secondary mb-0 ps-3">
+          <li class="mb-2"><strong>Vigilante:</strong> ingresa solo desde la app móvil (retiros, traspasos y devoluciones).</li>
+          <li class="mb-2"><strong>Supervisor / Tesorero:</strong> ingresa al panel web; recibe devoluciones, arquea turnos y administra el catálogo de llaveros.</li>
+          <li class="mb-2"><strong>Administrador:</strong> ingresa al panel web; gestiona usuarios y la configuración del sistema.</li>
+          <li class="mb-2">Un vigilante con turno abierto o llaveros a su nombre no puede desactivarse ni cambiar de rol hasta cerrar su operación.</li>
+          <li>Todo cambio queda registrado en la bitácora con el administrador que lo hizo.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

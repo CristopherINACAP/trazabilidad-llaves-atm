@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Configuración{% endblock %}
+{% block encabezado %}Configuración{% endblock %}
+{% block subtitulo %}Parámetros de operación del sistema{% endblock %}
+{% block titulo_ruta %}Configuración{% endblock %}
+{% block hero_color %}c-turquesa{% endblock %}
+{% block hero_icono %}bi-sliders{% endblock %}
+{% block hero_deco %}bi-gear{% endblock %}
+{% block contenido %}
+<div class="row g-4">
+  <div class="col-lg-7 aparecer">
+    <div class="card acento c-turquesa">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-bullseye"></i></span>Geocerca de traspasos</div>
+      <div class="card-body p-4">
+        <p class="text-body-secondary small mb-4">Distancia máxima permitida entre el vigilante que entrega y el que recibe. Si al confirmar el traspaso están más lejos, el servidor lo rechaza y queda registrado.</p>
+        <form method="post" novalidate id="form-configuracion">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <label class="form-label fw-semibold small" for="{{ form.radio.id_for_label }}">{{ form.radio.label }}</label>
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="input-group" style="max-width:220px">
+              {{ form.radio }}
+              <span class="input-group-text">m</span>
+            </div>
+            <input type="range" class="form-range flex-grow-1" style="min-width:180px" min="{{ info.minimo }}" max="300" step="5"
+                   value="{{ info.valor|floatformat:0 }}" aria-label="Ajustar distancia"
+                   oninput="document.getElementById('{{ form.radio.id_for_label }}').value=this.value">
+          </div>
+          {% for e in form.radio.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+          <div class="form-text">Entre {{ info.minimo }} y {{ info.maximo }} metros. El GPS de un teléfono tiene un error típico de 5 a 30 m: valores menores a 30 m pueden rechazar traspasos legítimos.</div>
+        </form>
+      </div>
+      <div class="card-footer small text-body-secondary">
+        Valor vigente: <strong class="text-body">{{ info.valor|floatformat:0 }} m</strong>
+        {% if info.fila and info.fila.usuario_actualiza %} · modificado por {{ info.fila.usuario_actualiza.nombre }} el {{ info.fila.actualizado_en|date:"d M Y, H:i" }}{% else %} · valor inicial del sistema{% endif %}
+      </div>
+    </div>
+
+    <div class="card acento c-azul mt-4">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-key"></i></span>Retiros por turno</div>
+      <div class="card-body p-4">
+        <p class="text-body-secondary small mb-4">Cantidad máxima de llaveros que un vigilante puede retirar desde tesorería en un mismo turno. Los llaveros que recibe por traspaso no cuentan.</p>
+        <label class="form-label fw-semibold small" for="{{ form.max_retiros.id_for_label }}">{{ form.max_retiros.label }}</label>
+        <div class="input-group" style="max-width:220px">
+          <input type="number" name="max_retiros" id="{{ form.max_retiros.id_for_label }}" class="form-control" form="form-configuracion"
+                 min="{{ retiros.minimo }}" max="{{ retiros.maximo }}" value="{{ form.max_retiros.value|default_if_none:'' }}" required>
+          <span class="input-group-text">llaveros</span>
+        </div>
+        {% for e in form.max_retiros.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        <div class="form-text">Entre {{ retiros.minimo }} y {{ retiros.maximo }}. Al alcanzarlo, la app no permite más retiros hasta un nuevo turno.</div>
+      </div>
+      <div class="card-footer small text-body-secondary">
+        Valor vigente: <strong class="text-body">{{ retiros.valor }} llaveros</strong>
+        {% if retiros.fila and retiros.fila.usuario_actualiza %} · modificado por {{ retiros.fila.usuario_actualiza.nombre }} el {{ retiros.fila.actualizado_en|date:"d M Y, H:i" }}{% else %} · valor inicial del sistema{% endif %}
+      </div>
+    </div>
+
+    <div class="card acento c-ambar mt-4">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-send-check"></i></span>Traspasos programados</div>
+      <div class="card-body p-4">
+        <p class="text-body-secondary small mb-4">Plazo que tienen los vigilantes para ejecutar un traspaso que programó el tesorero. Al vencer, la app vuelve a desactivar el traspaso.</p>
+        <label class="form-label fw-semibold small" for="{{ form.vigencia.id_for_label }}">{{ form.vigencia.label }}</label>
+        <div class="input-group" style="max-width:220px">
+          <input type="number" name="vigencia" id="{{ form.vigencia.id_for_label }}" class="form-control" form="form-configuracion"
+                 min="{{ vigencia.minimo }}" max="{{ vigencia.maximo }}" value="{{ form.vigencia.value|default_if_none:'' }}">
+          <span class="input-group-text">min</span>
+        </div>
+        {% for e in form.vigencia.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        <div class="form-text">Entre {{ vigencia.minimo }} y {{ vigencia.maximo }} minutos. Rige para los traspasos que se programen desde ahora.</div>
+      </div>
+      <div class="card-footer small text-body-secondary">
+        Valor vigente: <strong class="text-body">{{ vigencia.valor }} minutos</strong>
+        {% if vigencia.fila and vigencia.fila.usuario_actualiza %} · modificado por {{ vigencia.fila.usuario_actualiza.nombre }} el {{ vigencia.fila.actualizado_en|date:"d M Y, H:i" }}{% else %} · valor inicial del sistema{% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary px-4" type="submit" form="form-configuracion"><i class="bi bi-check2 me-1"></i>Guardar configuración</button>
+    </div>
+  </div>
+  <div class="col-lg-5 aparecer aparecer-2">
+    <div class="card border-0" style="background: linear-gradient(135deg, #f0fdfa, #eff6ff)">
+      <div class="card-body p-4">
+        <h3 class="h6 fw-bold"><i class="bi bi-info-circle text-primary me-2"></i>Cómo se aplica</h3>
+        <ul class="small text-body-secondary mb-0 ps-3">
+          <li class="mb-2">El cambio rige desde el próximo traspaso; no modifica traspasos ya registrados.</li>
+          <li class="mb-2">La app muestra la nueva distancia a los vigilantes la próxima vez que inicien sesión o vuelvan a abrirla.</li>
+          <li class="mb-2">El mapa de cada traspaso dibuja la geocerca con el valor vigente.</li>
+          <li>Cada cambio queda en la bitácora con el administrador que lo hizo y el valor anterior.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

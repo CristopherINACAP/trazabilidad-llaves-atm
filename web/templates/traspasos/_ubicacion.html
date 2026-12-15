@@ -1,0 +1,28 @@
+{% load panel %}
+<div class="col-md-6 aparecer aparecer-3">
+  <div class="card h-100 acento {{ color }}">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><span class="icono-header"><i class="bi {{ icono }}"></i></span>{{ titulo }}</span>
+      {% if u and u.ubicacion_simulada %}<span class="estado c-rojo">GPS simulado</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        {{ persona|avatar }}
+        <div><div class="fw-semibold">{{ persona.nombre }}</div>
+          <div class="small text-body-secondary">{% if u %}{{ u.fecha_registro|date:"d M Y, H:i:s" }}{% else %}Sin registro{% endif %}</div></div>
+      </div>
+      {% if u %}
+        <div class="row g-2 small">
+          <div class="col-6"><div class="mini-dato"><div class="text-body-secondary">Coordenadas</div><div class="fw-semibold font-monospace">{{ u.latitud|floatformat:6 }}<br>{{ u.longitud|floatformat:6 }}</div></div></div>
+          <div class="col-6"><div class="mini-dato"><div class="text-body-secondary">Precisión GPS</div><div class="fw-semibold">±{{ u.precision_metros|floatformat:0 }} m</div></div></div>
+          <div class="col-6"><div class="mini-dato"><div class="text-body-secondary">Antigüedad de la lectura</div><div class="fw-semibold">{% if u.antiguedad_gps_seg is not None %}{{ u.antiguedad_gps_seg }} s{% else %}—{% endif %}</div></div></div>
+          <div class="col-6"><div class="mini-dato"><div class="text-body-secondary">Fuente</div><div class="fw-semibold">{{ u.fuente|upper }}{% if u.metodo_lectura %} · QR: {{ u.metodo_lectura|etiqueta }}{% endif %}</div></div></div>
+        </div>
+        <a class="small d-inline-block mt-3" target="_blank" rel="noopener"
+           href="https://www.openstreetmap.org/?mlat={{ u.latitud|stringformat:'s' }}&mlon={{ u.longitud|stringformat:'s' }}#map=18/{{ u.latitud|stringformat:'s' }}/{{ u.longitud|stringformat:'s' }}"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir en OpenStreetMap</a>
+      {% else %}
+        <div class="vacio py-3"><i class="bi bi-geo"></i>El receptor no confirmó el traspaso.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>

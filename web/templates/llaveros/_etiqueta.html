@@ -1,0 +1,10 @@
+{# Una etiqueta: código de barras Code 128 y el código legible. Sin descripción ni zona del ATM (seguridad). #}
+{% if e %}
+<div class="etq">
+  <div class="etq-barras">{{ e.svg|safe }}</div>
+  <div class="etq-codigo">{{ e.codigo }}</div>
+  <div class="etq-pie">Si encuentra este llavero, entréguelo en tesorería</div>
+</div>
+{% else %}
+<div class="etq etq-vacia"></div>
+{% endif %}

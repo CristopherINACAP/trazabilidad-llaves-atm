@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Llavero {{ llavero.codigo }}{% endblock %}
+{% block encabezado %}<span class="codigo fs-5">{{ llavero.codigo }}</span> {% if extraviado %}{{ "extraviado"|estado }}{% else %}{{ llavero.estado|estado }}{% endif %}{% endblock %}
+{% block subtitulo %}Ficha y cadena de custodia completa{% endblock %}
+{% block acciones %}
+  <a class="btn btn-light border" href="{% url 'panel:llaveros' %}"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+  {% if es_tesorero %}
+    <a class="btn btn-light border" href="{% url 'panel:llavero_etiquetas' %}?lista={{ llavero.pk }}"><i class="bi bi-upc-scan me-1"></i>Imprimir etiqueta</a>
+    <a class="btn btn-light border" href="{% url 'panel:llavero_editar' llavero.pk %}"><i class="bi bi-pencil me-1"></i>Editar</a>
+    <form method="post" action="{% url 'panel:llavero_activo' llavero.pk %}" class="d-inline">{% csrf_token %}
+      {% if llavero.estado == cat.EstadoLlavero.OBSERVADO %}
+        <input type="hidden" name="activar" value="1">
+        <button class="btn btn-success" type="submit"><i class="bi bi-toggle-on me-1"></i>Activar</button>
+      {% else %}
+        <input type="hidden" name="activar" value="0">
+        <button class="btn btn-outline-danger" type="submit" {% if custodia_activa %}disabled{% endif %}
+          onclick="return confirm('¿Marcar el llavero {{ llavero.codigo|escapejs }} como Observado? No se podrá retirar hasta reactivarlo.')"><i class="bi bi-toggle-off me-1"></i>Desactivar</button>
+      {% endif %}
+    </form>
+    <form method="post" action="{% url 'panel:llavero_eliminar' llavero.pk %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-outline-danger" type="submit" {% if custodia_activa %}disabled{% endif %}
+        {% if custodias %}title="Tiene historial de custodia: use Desactivar"{% endif %}
+        onclick="return confirm('¿Eliminar definitivamente el llavero {{ llavero.codigo|escapejs }}?\n\nSolo es posible si nunca ha sido retirado; si tiene historial, use Desactivar.')"><i class="bi bi-trash3 me-1"></i>Eliminar</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block titulo_ruta %}Ficha de llavero{% endblock %}
+{% block hero_color %}c-azul{% endblock %}
+{% block hero_icono %}bi-key-fill{% endblock %}
+{% block hero_deco %}bi-diagram-3{% endblock %}
+{% block contenido %}
+{% if request.GET.nuevo and es_tesorero %}
+<div class="alert alert-info d-flex align-items-center gap-3 shadow-sm aparecer" style="border-left:4px solid #2563eb">
+  <i class="bi bi-upc-scan fs-3"></i>
+  <div class="flex-grow-1"><strong>Llavero creado. Imprima su etiqueta antes de entregarlo.</strong>
+    <div class="small">Es el código que el vigilante escanea con la cámara o el lector Zebra para retirarlo.</div></div>
+  <a class="btn btn-primary btn-sm" href="{% url 'panel:llavero_etiquetas' %}?lista={{ llavero.pk }}"><i class="bi bi-printer me-1"></i>Imprimir etiqueta</a>
+</div>
+{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6 aparecer">
+    <div class="card h-100"><div class="card-body p-4 d-flex gap-3">
+      <span class="tipo-mov c-azul"><span class="ico" style="width:46px;height:46px;font-size:1.3rem;border-radius:12px"><i class="bi bi-key-fill"></i></span></span>
+      <dl class="row mb-0 small flex-grow-1">
+        <dt class="col-4 text-body-secondary fw-normal">ID</dt><dd class="col-8">{{ llavero.id_llavero }}</dd>
+        <dt class="col-4 text-body-secondary fw-normal">Código</dt><dd class="col-8 codigo">{{ llavero.codigo }}</dd>
+        <dt class="col-4 text-body-secondary fw-normal">Descripción</dt><dd class="col-8">{{ llavero.descripcion|default:"—" }}</dd>
+        <dt class="col-4 text-body-secondary fw-normal">Zona</dt><dd class="col-8 mb-0">{{ llavero.zona|default:"—" }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-md-6 aparecer aparecer-1">
+    <div class="card h-100 {% if custodia_activa %}border-primary-subtle{% endif %}" {% if custodia_activa %}style="background:linear-gradient(135deg,#fff,#eff6ff)"{% endif %}>
+      <div class="card-body p-4">
+        <div class="text-body-secondary small fw-semibold text-uppercase mb-2" style="letter-spacing:.06em">¿Quién lo tiene ahora?</div>
+        {% if custodia_activa %}
+          <div class="d-flex align-items-center gap-3">
+            {{ custodia_activa.usuario|avatar:"lg" }}
+            <div><div class="fs-5 fw-semibold">{{ custodia_activa.usuario.nombre }}</div>
+              <div class="small text-body-secondary">Desde {{ custodia_activa.fecha_inicio|date:"d M Y, H:i" }} · Turno #{{ custodia_activa.turno_id }}</div></div>
+          </div>
+        {% elif extraviado %}
+          <div class="d-flex align-items-center gap-3">
+            <span class="avatar lg" style="--c:#dc2626"><i class="bi bi-exclamation-octagon"></i></span>
+            <div><div class="fs-5 fw-semibold text-danger">Extraviado</div><div class="small text-body-secondary">Incidencia de pérdida abierta · revise Auditorías</div></div>
+          </div>
+        {% else %}
+          <div class="d-flex align-items-center gap-3">
+            <span class="avatar lg" style="--c:#16a34a"><i class="bi bi-building"></i></span>
+            <div><div class="fs-5 fw-semibold">En tesorería</div><div class="small text-body-secondary">Sin custodio asignado</div></div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-5 aparecer aparecer-2">
+    <div class="card h-100 acento c-azul">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-diagram-3"></i></span>Cadena de custodia</div>
+      <div class="card-body">
+        <ul class="linea-tiempo">
+          {% for c in custodias %}
+            <li class="{% if c.activa %}c-azul{% else %}c-gris{% endif %}">
+              <span class="punto"><i class="bi {% if c.activa %}bi-person-check{% else %}bi-person{% endif %}"></i></span>
+              <div class="d-flex justify-content-between gap-2">
+                <strong>{{ c.usuario.nombre }}</strong>
+                {% if c.activa %}{{ "activa"|estado }}{% else %}{{ "cerrada"|estado }}{% endif %}
+              </div>
+              <div class="small text-body-secondary">{{ c.observacion|default:"" }} · Turno #{{ c.turno_id }}</div>
+              <div class="cuando"><i class="bi bi-calendar-event me-1"></i>{{ c.fecha_inicio|date:"d M Y H:i" }}{% if c.fecha_fin %} → {{ c.fecha_fin|date:"d M Y H:i" }}{% else %} → ahora{% endif %}</div>
+            </li>
+          {% empty %}
+            <li class="list-unstyled"><div class="vacio"><i class="bi bi-diagram-3"></i>Este llavero aún no ha tenido custodios.</div></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7 aparecer aparecer-3">
+    <div class="card acento c-azul">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-geo-alt"></i></span>Traspasos y geocerca</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>#</th><th>Entrega</th><th>Recibe</th><th>Fecha</th><th>Distancia</th><th>Estado</th><th>Huella</th></tr></thead>
+          <tbody>
+          {% for t in traspasos %}
+            <tr>
+              <td>{{ t.id_traspaso }}</td>
+              <td>{{ t.usuario_entrega|persona }}</td>
+              <td>{{ t.usuario_recibe|persona }}</td>
+              <td class="fecha">{{ t.fecha_solicitud|date:"d M Y" }}<small>{{ t.fecha_solicitud|date:"H:i:s" }}</small></td>
+              <td>{% if t.distancia_metros is not None %}<span data-bs-toggle="tooltip" data-bs-html="true"
+                    title="{% for u in t.ubicaciones.all %}{{ u.tipo_registro|etiqueta }}: {{ u.latitud|floatformat:5 }}, {{ u.longitud|floatformat:5 }} (±{{ u.precision_metros|floatformat:0 }} m)<br>{% endfor %}">
+                    <i class="bi bi-rulers me-1 text-body-secondary"></i>{{ t.distancia_metros|floatformat:1 }} m</span>{% else %}—{% endif %}</td>
+              <td>{{ t.estado|estado }}</td>
+              <td><a class="text-decoration-none" href="{% url 'panel:traspaso_detalle' t.id_traspaso %}" aria-label="Ver huella GPS del traspaso {{ t.id_traspaso }}">{{ t.huella.nivel|nivel_alerta }} <i class="bi bi-map ms-1 accion-mapa"></i></a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7"><div class="vacio py-3"><i class="bi bi-arrow-left-right"></i>Sin traspasos registrados.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card mt-3 aparecer aparecer-4 acento c-azul">
+  <div class="card-header"><span class="icono-header"><i class="bi bi-arrow-left-right"></i></span>Movimientos del llavero</div>
+  {% include "partials/tabla_movimientos.html" with movimientos=movimientos sin_llavero=True %}
+</div>
+{% endblock %}

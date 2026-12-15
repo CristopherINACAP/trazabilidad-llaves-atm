@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Turno #{{ turno.id_turno }}{% endblock %}
+{% block encabezado %}Arqueo del turno #{{ turno.id_turno }} {{ turno.estado|estado }}{% if r.incidencias %} {{ "con_diferencias"|estado }}{% endif %}{% endblock %}
+{% block subtitulo %}{{ turno.vigilante.nombre }} · {{ turno.fecha_inicio|date:"d M Y H:i" }}{% endblock %}
+{% block acciones %}<a class="btn btn-light border" href="{% url 'panel:auditorias' %}"><i class="bi bi-arrow-left me-1"></i>Volver</a>{% endblock %}
+{% block titulo_ruta %}Arqueo de turno{% endblock %}
+{% block hero_color %}c-verde{% endblock %}
+{% block hero_icono %}bi-clipboard-check-fill{% endblock %}
+{% block hero_deco %}bi-ui-checks{% endblock %}
+{% block contenido %}
+<div class="card mb-4 aparecer"><div class="card-body p-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-md-4 d-flex align-items-center gap-3">{{ turno.vigilante|avatar:"lg" }}
+      <div class="lh-sm"><div class="small text-body-secondary">Vigilante</div><strong>{{ turno.vigilante.nombre }}</strong></div></div>
+    <div class="col-6 col-md-3"><div class="small text-body-secondary">Supervisor</div><strong>{{ turno.supervisor.nombre }}</strong></div>
+    <div class="col-6 col-md-3"><div class="small text-body-secondary">Horario</div><strong>{{ turno.fecha_inicio|date:"H:i" }} → {{ turno.fecha_entrega|date:"H:i"|default:"en curso" }}</strong></div>
+    <div class="col-6 col-md-2"><div class="small text-body-secondary">Placa</div>{% if turno.placa %}<span class="badge text-bg-light border codigo">{{ turno.placa }}</span>{% else %}—{% endif %}</div>
+  </div>
+  {% if turno.fecha_arqueo %}
+    <div class="alert {% if r.incidencias %}alert-warning{% else %}alert-success{% endif %} d-flex gap-2 mt-4 mb-0">
+      <i class="bi {% if r.incidencias %}bi-exclamation-triangle-fill{% else %}bi-patch-check-fill{% endif %}"></i>
+      <div><strong>Arqueado el {{ turno.fecha_arqueo|date:"d M Y H:i" }}.</strong> {{ turno.reporte_final }}</div>
+    </div>
+  {% endif %}
+</div></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg aparecer aparecer-1"><div class="card kpi solido c-azul"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Retirados</div><div class="valor" data-contar="{{ r.retirados|length }}">{{ r.retirados|length }}</div></div><div class="icono"><i class="bi bi-box-arrow-up-right"></i></div></div></div></div>
+  <div class="col-6 col-lg aparecer aparecer-2"><div class="card kpi solido c-turquesa"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Recibidos</div><div class="valor" data-contar="{{ r.recibidos|length }}">{{ r.recibidos|length }}</div></div><div class="icono"><i class="bi bi-box-arrow-in-right"></i></div></div></div></div>
+  <div class="col-6 col-lg aparecer aparecer-3"><div class="card kpi solido c-violeta"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Entregados</div><div class="valor" data-contar="{{ r.entregados|length }}">{{ r.entregados|length }}</div></div><div class="icono"><i class="bi bi-box-arrow-right"></i></div></div></div></div>
+  <div class="col-6 col-lg aparecer aparecer-4"><div class="card kpi solido c-verde"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Devueltos</div><div class="valor" data-contar="{{ r.devueltos|length }}">{{ r.devueltos|length }}</div></div><div class="icono"><i class="bi bi-box-arrow-in-down-left"></i></div></div></div></div>
+  <div class="col-12 col-lg aparecer aparecer-5"><div class="card kpi solido c-rojo {% if r.pendientes or not r.consistente %}alerta{% endif %}"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Sin devolver</div><div class="valor {% if r.pendientes %}text-danger{% endif %}" data-contar="{{ r.pendientes|length }}">{{ r.pendientes|length }}</div></div><div class="icono"><i class="bi bi-question-diamond"></i></div></div></div></div>
+</div>
+{% if r.extraviados %}
+  <div class="alert alert-danger d-flex gap-2"><i class="bi bi-exclamation-octagon-fill"></i><div><strong>{{ r.extraviados|length }} llavero{{ r.extraviados|length|pluralize }} extraviado{{ r.extraviados|length|pluralize }} en este turno:</strong>
+    {% for m in r.extraviados %}<span class="codigo">{{ m.llavero.codigo }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}. La incidencia de pérdida ya está abierta; se reflejará en el reporte del arqueo.</div></div>
+{% endif %}
+{% if not r.consistente %}
+  <div class="alert alert-danger d-flex gap-2"><i class="bi bi-x-octagon-fill"></i><div>El saldo de movimientos ({{ r.saldo }}) no coincide con las custodias abiertas ({{ r.pendientes|length }}). Revise el historial.</div></div>
+{% endif %}
+
+<form method="post">
+{% csrf_token %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3 aparecer aparecer-3 acento c-verde">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-ui-checks"></i></span>Verificación física de devoluciones</div>
+      <ul class="list-group list-group-flush">
+        {% for m in r.devueltos %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+            <label class="d-flex gap-3 align-items-center m-0 {% if puede_registrar %}cursor-pointer{% endif %}" style="cursor:{% if puede_registrar %}pointer{% else %}default{% endif %}">
+              {% if puede_registrar %}
+                <input class="form-check-input fs-5 m-0" type="checkbox" name="verificados" value="{{ m.pk }}"
+                  {% if verificados is None or m.pk|stringformat:"s" in verificados %}checked{% endif %}>
+              {% endif %}
+              <span class="tipo-mov c-verde"><span class="ico"><i class="bi bi-key-fill"></i></span></span>
+              <span class="lh-sm"><span class="codigo">{{ m.llavero.codigo }}</span><br><small class="text-body-secondary">devuelto {{ m.fecha_movimiento|date:"d M H:i" }}</small></span>
+            </label>
+            {{ m.resultado|estado }}
+          </li>
+        {% empty %}<li class="list-group-item"><div class="vacio py-3"><i class="bi bi-inbox"></i>Sin devoluciones en este turno.</div></li>{% endfor %}
+      </ul>
+      {% if puede_registrar and r.devueltos %}<div class="card-footer small text-body-secondary bg-transparent"><i class="bi bi-info-circle me-1"></i>Desmarque los llaveros que no estén físicamente en tesorería: se registrarán como diferencia.</div>{% endif %}
+    </div>
+
+    <div class="card aparecer aparecer-4 acento c-verde">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-list-ul"></i></span>Detalle del turno</div>
+      <div class="card-body">
+        <ul class="linea-tiempo">
+          {% for m in r.retirados %}<li class="c-azul"><span class="punto"><i class="bi bi-box-arrow-up-right"></i></span><strong>Retiro</strong> de <span class="codigo">{{ m.llavero.codigo }}</span><div class="cuando">{{ m.fecha_movimiento|date:"d M H:i" }}</div></li>{% endfor %}
+          {% for m in r.recibidos %}<li class="c-turquesa"><span class="punto"><i class="bi bi-box-arrow-in-right"></i></span><strong>Recibido</strong> <span class="codigo">{{ m.llavero.codigo }}</span> desde {{ m.traspaso.usuario_entrega.nombre }}<div class="cuando">{{ m.fecha_movimiento|date:"d M H:i" }}</div></li>{% endfor %}
+          {% for m in r.entregados %}<li class="c-violeta"><span class="punto"><i class="bi bi-box-arrow-right"></i></span><strong>Entregado</strong> <span class="codigo">{{ m.llavero.codigo }}</span> a {{ m.traspaso.usuario_recibe.nombre }}<div class="cuando">{{ m.fecha_movimiento|date:"d M H:i" }}</div></li>{% endfor %}
+          {% for m in r.devueltos %}<li class="c-verde"><span class="punto"><i class="bi bi-box-arrow-in-down-left"></i></span><strong>Devuelto</strong> <span class="codigo">{{ m.llavero.codigo }}</span><div class="cuando">{{ m.fecha_movimiento|date:"d M H:i" }}</div></li>{% endfor %}
+          {% for m in r.extraviados %}<li class="c-rojo"><span class="punto"><i class="bi bi-exclamation-octagon"></i></span><strong class="text-danger">Extraviado</strong> <span class="codigo">{{ m.llavero.codigo }}</span> · reportado por el vigilante<div class="cuando">{{ m.fecha_movimiento|date:"d M H:i" }} · incidencia de pérdida</div></li>{% endfor %}
+          {% for c in r.pendientes %}<li class="c-rojo"><span class="punto"><i class="bi bi-exclamation"></i></span><strong class="text-danger">Sin devolver</strong> <span class="codigo">{{ c.llavero.codigo }}</span><div class="cuando">en custodia desde {{ c.fecha_inicio|date:"d M H:i" }}</div></li>{% endfor %}
+          {% if not r.retirados and not r.recibidos and not r.entregados and not r.devueltos and not r.pendientes and not r.extraviados %}<li class="list-unstyled"><div class="vacio py-3"><i class="bi bi-inbox"></i>El turno no registró movimientos.</div></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="position-sticky aparecer aparecer-5" style="top: 90px">
+    {% if puede_registrar %}
+      <div class="card border-primary-subtle acento c-verde">
+        <div class="card-header"><span class="icono-header"><i class="bi bi-clipboard-check"></i></span>Registrar arqueo</div>
+        <div class="card-body p-4">
+          <div class="mb-3"><label class="form-label fw-semibold small" for="{{ form.resultado.id_for_label }}">{{ form.resultado.label }}</label>{{ form.resultado }}
+            <div class="form-text">Si el sistema detecta diferencias, el arqueo se registra "con diferencias" automáticamente.</div></div>
+          <div class="mb-4"><label class="form-label fw-semibold small" for="{{ form.observacion.id_for_label }}">{{ form.observacion.label }}</label>{{ form.observacion }}
+            <div class="form-text">Obligatoria cuando hay diferencias.</div></div>
+          <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-check2-square me-2"></i>Registrar arqueo</button>
+        </div>
+      </div>
+    {% elif turno.estado == cat.EstadoTurno.EN_CURSO %}
+      <div class="alert alert-info d-flex gap-2"><i class="bi bi-hourglass-split"></i><div>El turno está en curso. Podrá arquearse cuando el vigilante lo entregue desde la app.</div></div>
+    {% elif turno.estado == cat.EstadoTurno.ENTREGADO %}
+      <div class="alert alert-info d-flex gap-2"><i class="bi bi-person-lock"></i><div>Solo un supervisor puede registrar el arqueo.</div></div>
+    {% endif %}
+    {% for i in r.incidencias %}
+      <div class="card mt-3 {% if i.estado != cat.Incidencia.RESUELTA %}border-danger-subtle{% endif %}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2"><strong>Incidencia #{{ i.id_incidencia }}</strong>{{ i.estado|estado }}</div>
+          <div class="small" style="white-space: pre-line">{{ i.descripcion }}</div>
+          {% if i.observacion_resolucion %}<div class="small text-success mt-2"><i class="bi bi-check2-circle me-1"></i>{{ i.observacion_resolucion }}</div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

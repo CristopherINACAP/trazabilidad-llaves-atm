@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load panel %}
+{% block titulo %}Etiquetas de llaveros{% endblock %}
+{% block encabezado %}Imprimir etiquetas{% endblock %}
+{% block subtitulo %}{{ llaveros|length }} llavero{{ llaveros|length|pluralize }} · código de barras Code 128 para la cámara o el lector Zebra{% endblock %}
+{% block acciones %}<a class="btn btn-light border" href="{% url 'panel:llaveros' %}"><i class="bi bi-arrow-left me-1"></i>Llaveros</a>{% endblock %}
+{% block titulo_ruta %}Etiquetas{% endblock %}
+{% block hero_color %}c-azul{% endblock %}
+{% block hero_icono %}bi-upc-scan{% endblock %}
+{% block hero_deco %}bi-printer{% endblock %}
+{% block contenido %}
+{% include "llaveros/_etiquetas_css.html" %}
+<style>
+  .vista-previa { background: #e9edf3; border-radius: 12px; padding: 18px; overflow: auto; max-height: 820px; }
+  .vista-previa .hoja-etq { margin: 0 auto; box-shadow: 0 2px 10px rgba(15,23,42,.18); transform-origin: top center; }
+  .vista-previa .etq { outline: 1px dashed #cbd5e1; outline-offset: -1px; }
+  .vista-previa .etq-vacia { background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 6px, #eef2f7 6px, #eef2f7 12px); }
+</style>
+<div class="row g-4">
+  <div class="col-xl-4 aparecer">
+    <div class="card acento c-azul">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-sliders"></i></span>Opciones</div>
+      <div class="card-body">
+        <form method="get" id="opciones">
+          <input type="hidden" name="lista" value="{{ lista }}">
+          <label class="form-label small fw-semibold" for="formato">Papel</label>
+          <select class="form-select mb-3" name="formato" id="formato" onchange="this.form.submit()">
+            {% for clave, fmt in formatos.items %}<option value="{{ clave }}" {% if clave == formato %}selected{% endif %}>{{ fmt.nombre }}</option>{% endfor %}
+          </select>
+          {% if formato != "rollo_50x25" %}
+          <label class="form-label small fw-semibold" for="inicio">Empezar en la etiqueta N°</label>
+          <input class="form-control mb-1" type="number" name="inicio" id="inicio" min="1" max="{{ por_hoja }}" value="{{ inicio }}" onchange="this.form.submit()">
+          <div class="form-text mb-3">Para reutilizar una hoja ya usada: las primeras {{ inicio|add:"-1" }} casillas quedan en blanco.</div>
+          {% endif %}
+          <label class="form-label small fw-semibold" for="copias">Copias por llavero</label>
+          <input class="form-control mb-3" type="number" name="copias" id="copias" min="1" max="10" value="{{ copias }}" onchange="this.form.submit()">
+        </form>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="lista" value="{{ lista }}">
+          <input type="hidden" name="formato" value="{{ formato }}">
+          <input type="hidden" name="inicio" value="{{ inicio }}">
+          <input type="hidden" name="copias" value="{{ copias }}">
+          <button class="btn btn-primary w-100" type="submit" formtarget="_blank" data-sin-carga><i class="bi bi-printer me-1"></i>Imprimir {{ llaveros|length }} etiqueta{{ llaveros|length|pluralize }}{% if copias > 1 %} × {{ copias }}{% endif %}</button>
+        </form>
+        <div class="small text-body-secondary mt-3">
+          <i class="bi bi-info-circle me-1"></i>Se abre en una pestaña nueva. Imprima al <strong>100 %</strong>, sin "ajustar a la página". La impresión queda registrada en la bitácora.
+        </div>
+      </div>
+    </div>
+    <div class="card mt-3 aparecer aparecer-1">
+      <div class="card-header"><span class="icono-header"><i class="bi bi-key"></i></span>Llaveros</div>
+      <ul class="list-group list-group-flush small" style="max-height:260px;overflow:auto">
+        {% for l in llaveros %}<li class="list-group-item d-flex justify-content-between"><span class="codigo">{{ l.codigo }}</span><span class="text-body-secondary text-truncate ms-2">{{ l.zona|default:"" }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card border-0 mt-3 aparecer aparecer-2" style="background: linear-gradient(135deg, #eff6ff, #f0fdfa)">
+      <div class="card-body small text-body-secondary">
+        <strong class="text-body d-block mb-1"><i class="bi bi-shield-lock text-primary me-1"></i>Por seguridad</strong>
+        La etiqueta muestra solo el código, no la dirección del ATM: si el llavero se pierde, quien lo encuentre no sabe qué cajero abre.
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8 aparecer aparecer-1">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><span class="icono-header"><i class="bi bi-eye"></i></span>Vista previa · {% if formato == "rollo_50x25" %}primera etiqueta{% else %}hoja 1 de {{ hojas|length }}{% endif %}</span>
+        <span class="small text-body-secondary">{{ f.nombre }}</span>
+      </div>
+      <div class="card-body">
+        <div class="vista-previa">
+          {% if formato == "rollo_50x25" %}
+            {% with e=hojas.0.0 %}<div class="hoja-etq">{% include "llaveros/_etiqueta.html" %}</div>{% endwith %}
+          {% else %}
+            <div class="hoja-etq" style="zoom:.72">{% for e in hojas.0 %}{% include "llaveros/_etiqueta.html" %}{% endfor %}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% load panel %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead><tr><th>Fecha</th>{% if not sin_llavero %}<th>Llavero</th>{% endif %}<th>Movimiento</th><th>Desde</th><th></th><th>Hacia</th><th>Turno</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for m in movimientos %}
+      <tr>
+        <td class="fecha">{{ m.fecha_movimiento|date:"d M Y" }}<small>{{ m.fecha_movimiento|date:"H:i:s" }}</small></td>
+        {% if not sin_llavero %}<td><a class="codigo text-decoration-none" href="{% url 'panel:llavero_detalle' m.llavero_id %}">{{ m.llavero.codigo }}</a></td>{% endif %}
+        <td>{{ m.tipo|tipo_mov }}</td>
+        <td>{{ m.origen|persona }}</td>
+        <td class="text-body-secondary px-0"><i class="bi bi-arrow-right"></i></td>
+        <td>{% if m.extraviado %}<span class="estado c-rojo">Extraviado</span>{% else %}{{ m.destino|persona }}{% endif %}</td>
+        <td>{% if m.turno_id %}<span class="text-body-secondary">#</span>{{ m.turno_id }}{% else %}—{% endif %}</td>
+        <td>{% if m.traspaso_id %}{{ m.traspaso.estado|estado }} <a class="accion-mapa ms-1" href="{% url 'panel:traspaso_detalle' m.traspaso_id %}" data-bs-toggle="tooltip" title="Ver huella GPS" aria-label="Ver huella GPS del traspaso {{ m.traspaso_id }}"><i class="bi bi-geo-alt-fill"></i></a>{% elif m.resultado %}{{ m.resultado|estado }}{% elif m.extraviado %}{{ "perdida"|estado }}{% else %}{{ "registrado"|estado }}{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8"><div class="vacio"><i class="bi bi-inbox"></i>Sin movimientos para los filtros seleccionados.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

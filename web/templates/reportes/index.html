@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block encabezado %}Reportes{% endblock %}
+{% block subtitulo %}Resumen y detalle de movimientos por período{% endblock %}
+{% block acciones %}
+  <a class="btn btn-light" href="{% url 'panel:reporte_excel' %}{% if query %}?{{ query }}{% endif %}" data-bs-toggle="tooltip" title="Descargar informe con resumen, detalle y gráfico"><i class="bi bi-file-earmark-excel me-1" style="color:#16a34a"></i>Exportar Excel</a>
+  <a class="btn btn-light border" href="{% url 'panel:reporte_imprimir' %}{% if query %}?{{ query }}{% endif %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>Informe PDF</a>
+{% endblock %}
+{% block titulo_ruta %}Reportes{% endblock %}
+{% block hero_color %}c-azul{% endblock %}
+{% block hero_icono %}bi-bar-chart-line-fill{% endblock %}
+{% block hero_deco %}bi-graph-up-arrow{% endblock %}
+{% block contenido %}
+{% include "partials/filtros.html" with form=filtro %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3 aparecer aparecer-1"><div class="card kpi solido c-azul"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Retiros</div><div class="valor" data-contar="{{ resumen.retiros }}">{{ resumen.retiros }}</div></div><div class="icono"><i class="bi bi-box-arrow-up-right"></i></div></div></div></div>
+  <div class="col-6 col-lg-3 aparecer aparecer-2"><div class="card kpi solido c-turquesa"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Traspasos</div><div class="valor" data-contar="{{ resumen.traspasos }}">{{ resumen.traspasos }}</div><div class="pista">{{ resumen.llaveros_traspasados }} llavero{{ resumen.llaveros_traspasados|pluralize }}</div></div><div class="icono"><i class="bi bi-arrow-left-right"></i></div></div></div></div>
+  <div class="col-6 col-lg-3 aparecer aparecer-3"><div class="card kpi solido c-verde"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Devoluciones</div><div class="valor" data-contar="{{ resumen.devoluciones }}">{{ resumen.devoluciones }}</div>{% if resumen.extravios %}<div class="pista">{{ resumen.extravios }} extravío{{ resumen.extravios|pluralize }}</div>{% endif %}</div><div class="icono"><i class="bi bi-box-arrow-in-down-left"></i></div></div></div></div>
+  <div class="col-6 col-lg-3 aparecer aparecer-4"><div class="card kpi solido c-violeta"><div class="card-body d-flex justify-content-between"><div><div class="etiqueta">Total movimientos</div><div class="valor" data-contar="{{ total }}">{{ total }}</div></div><div class="icono"><i class="bi bi-collection"></i></div></div></div></div>
+</div>
+<div class="card aparecer aparecer-5 acento c-azul">
+  <div class="card-header"><span class="icono-header"><i class="bi bi-table"></i></span>Detalle de movimientos</div>
+  {% include "partials/tabla_movimientos.html" with movimientos=pagina.object_list %}
+  {% include "partials/paginacion.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+table_name,column_name,data_type,is_nullable
+alerta,id_alerta,bigint,NO
+alerta,id_incidencia,bigint,YES
+alerta,id_llavero,bigint,YES
+alerta,id_usuario_destinatario,bigint,YES
+alerta,tipo,text,NO
+alerta,mensaje,text,NO
+alerta,prioridad,text,NO
+alerta,estado,text,NO
+alerta,fecha_creacion,timestamp with time zone,NO
+alerta,fecha_atencion,timestamp with time zone,YES
+atm,id_atm,bigint,NO
+atm,codigo_atm,text,NO
+atm,ubicacion,text,YES
+auditoria,id_auditoria,bigint,NO
+auditoria,id_usuario_actor,bigint,YES
+auditoria,tabla_afectada,text,NO
+auditoria,id_registro,text,YES
+auditoria,accion,text,NO
+auditoria,datos_anteriores,jsonb,YES
+auditoria,datos_nuevos,jsonb,YES
+auditoria,origen,text,NO
+auditoria,detalle,text,YES
+auditoria,fecha_evento,timestamp with time zone,NO
+custodia,id_custodia,bigint,NO
+custodia,id_llavero,bigint,NO
+custodia,id_usuario,bigint,NO
+custodia,id_turno,bigint,NO
+custodia,fecha_inicio,timestamp with time zone,NO
+custodia,fecha_fin,timestamp with time zone,YES
+custodia,observacion,text,YES
+incidencia,id_incidencia,bigint,NO
+incidencia,id_usuario_reporta,bigint,NO
+incidencia,id_llavero,bigint,YES
+incidencia,id_turno,bigint,YES
+incidencia,id_traspaso,bigint,YES
+incidencia,tipo,text,NO
+incidencia,descripcion,text,NO
+incidencia,prioridad,text,NO
+incidencia,estado,text,NO
+incidencia,fecha_reporte,timestamp with time zone,NO
+incidencia,fecha_resolucion,timestamp with time zone,YES
+incidencia,observacion_resolucion,text,YES
+llavero,id_llavero,bigint,NO
+llavero,codigo,text,NO
+llavero,descripcion,text,YES
+llavero,zona,text,YES
+llavero,estado,text,NO
+llavero_atm,id_asociacion,bigint,NO
+llavero_atm,id_llavero,bigint,NO
+llavero_atm,id_atm,bigint,NO
+llavero_atm,fecha_inicio,timestamp with time zone,NO
+llavero_atm,fecha_fin,timestamp with time zone,YES
+movimiento,id_movimiento,bigint,NO
+movimiento,id_llavero,bigint,NO
+movimiento,id_usuario_actor,bigint,YES
+movimiento,id_turno,bigint,YES
+movimiento,id_traspaso,bigint,YES
+movimiento,tipo,text,NO
+movimiento,descripcion,text,NO
+movimiento,fecha_movimiento,timestamp with time zone,NO
+movimiento,id_usuario_responsable,bigint,YES
+traspaso,id_traspaso,bigint,NO
+traspaso,id_usuario_entrega,bigint,NO
+traspaso,id_usuario_recibe,bigint,NO
+traspaso,fecha_solicitud,timestamp with time zone,NO
+traspaso,fecha_confirmacion,timestamp with time zone,YES
+traspaso,estado,text,NO
+traspaso,observacion,text,YES
+traspaso_llavero,id_traspaso_llavero,bigint,NO
+traspaso_llavero,id_traspaso,bigint,NO
+traspaso_llavero,id_llavero,bigint,NO
+turno,id_turno,bigint,NO
+turno,id_vigilante,bigint,NO
+turno,id_supervisor,bigint,NO
+turno,placa,text,YES
+turno,fecha_inicio,timestamp with time zone,NO
+turno,fecha_entrega,timestamp with time zone,YES
+turno,fecha_arqueo,timestamp with time zone,YES
+turno,estado,text,NO
+turno,reporte_final,text,YES
+turno_llavero,id_turno_llavero,bigint,NO
+turno_llavero,id_turno,bigint,NO
+turno_llavero,id_llavero,bigint,NO
+turno_llavero,fecha_asignacion,timestamp with time zone,NO
+turno_llavero,devuelto_arqueo,boolean,NO
+ubicacion_traspaso,id_ubicacion,bigint,NO
+ubicacion_traspaso,id_traspaso,bigint,NO
+ubicacion_traspaso,tipo_registro,text,NO
+ubicacion_traspaso,latitud,numeric,NO
+ubicacion_traspaso,longitud,numeric,NO
+ubicacion_traspaso,precision_metros,numeric,YES
+ubicacion_traspaso,fecha_registro,timestamp with time zone,NO
+ubicacion_traspaso,fuente,text,NO
+ubicacion_traspaso,observacion,text,YES
+usuario,id_usuario,bigint,NO
+usuario,nombre,text,NO
+usuario,nombre_usuario,text,NO
+usuario,rol,text,NO
+usuario,activo,boolean,NO
+usuario,auth_uid,uuid,YES

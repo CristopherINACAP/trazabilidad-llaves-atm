@@ -1,0 +1,82 @@
+{% load static panel %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1324">
+  <title>{% block titulo %}Panel{% endblock %} · Sistema de Trazabilidad para Llaves ATM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%231d4ed8'/><path fill='white' d='M6.5 4a2.5 2.5 0 1 0 1.9 4.1h1.1l.8.8.8-.8.8.8.9-.9-1.3-1.3H8.4A2.5 2.5 0 0 0 6.5 4Zm-1 2.5a1 1 0 1 1 2 0 1 1 0 0 1-2 0Z'/></svg>">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261214-1">
+</head>
+<body data-autoactualizar="{% block autoactualizar %}{% endblock %}">
+{% block cuerpo %}
+<div class="app">
+  {% include "partials/lateral.html" %}
+  <div class="velo"></div>
+  <div class="contenido">
+    <header class="superior">
+      <button class="btn btn-light d-lg-none" type="button" data-menu aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+      <div class="me-auto">
+        <div class="ruta"><i class="bi bi-house-door me-1"></i>Trazabilidad Llaves ATM <i class="bi bi-chevron-right mx-1" style="font-size:.65rem"></i><strong>{% block titulo_ruta %}Panel{% endblock %}</strong></div>
+        <div class="small text-body-secondary d-none d-sm-block"><i class="bi bi-calendar3 me-1"></i>{% now "l j \d\e F \d\e Y" %} · <span class="reloj" data-reloj>{% now "H:i" %}</span></div>
+      </div>
+      {% if es_tesorero %}
+      <form method="post" action="{% url 'panel:jornada' %}" class="m-0 me-2 d-flex align-items-center gap-2">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if jornada_actual %}
+          <span class="estado c-verde pulso d-none d-md-inline-flex" title="Visible para los vigilantes al iniciar turno">En jornada desde {{ jornada_actual.fecha_inicio|date:"H:i" }}</span>
+          <input type="hidden" name="accion" value="terminar">
+          <button class="btn btn-outline-secondary btn-sm" type="submit" data-sin-carga
+            onclick="return confirm('¿Terminar su jornada?\n\nLos vigilantes ya no podrán elegirlo al iniciar un turno.')"><i class="bi bi-stop-circle me-1"></i>Terminar jornada</button>
+        {% else %}
+          <span class="estado c-gris d-none d-md-inline-flex">Fuera de jornada</span>
+          <input type="hidden" name="accion" value="iniciar">
+          <button class="btn btn-success btn-sm" type="submit" data-sin-carga><i class="bi bi-play-fill me-1"></i>Iniciar jornada</button>
+        {% endif %}
+      </form>
+      {% endif %}
+      <div class="dropdown">
+        <button class="btn btn-light d-flex align-items-center gap-2 border" data-bs-toggle="dropdown" aria-expanded="false">
+          {{ usuario_actual|avatar:"sm" }}
+          <span class="d-none d-sm-inline text-start lh-sm">
+            <span class="d-block small fw-semibold">{{ usuario_actual.nombre }}</span>
+            <span class="d-block text-body-secondary" style="font-size:.7rem">{{ rol_actual|etiqueta }}</span>
+          </span>
+          <i class="bi bi-chevron-down small text-body-secondary"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" style="border-radius:12px">
+          <li class="px-3 py-2 small text-body-secondary">Sesión iniciada como<br><strong class="text-body">{{ usuario_actual.nombre_usuario }}</strong></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{% url 'panel:logout' %}" class="m-0">{% csrf_token %}
+              <button class="dropdown-item text-danger" type="submit" data-sin-carga><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </header>
+    <main class="principal">
+      {% block hero %}
+      <section class="hero-pagina {% block hero_color %}c-azul{% endblock %} aparecer">
+        <i class="bi {% block hero_deco %}bi-grid{% endblock %} hero-deco"></i>
+        <div class="hero-icono"><i class="bi {% block hero_icono %}bi-grid{% endblock %}"></i></div>
+        <div class="flex-grow-1" style="position:relative;z-index:1;min-width:200px">
+          <h1>{% block encabezado %}{% endblock %}</h1>
+          <p>{% block subtitulo %}{% endblock %}</p>
+        </div>
+        <div class="hero-acciones">{% block acciones %}{% endblock %}</div>
+      </section>
+      {% endblock %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% include "partials/mensajes.html" %}
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}?v=20261214-1"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
